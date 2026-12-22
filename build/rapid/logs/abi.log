@@ -1,0 +1,9 @@
+abi/layout.txt: 796 of 796 match
+declarations: 1049 of 1049 exported by the target libraries (1036 functions, 13 objects)
+coverage libasound.so.2     functions   26 of  156   objects   0 of   2
+coverage libc.so.2          functions  739 of 1180   objects   8 of  17
+coverage libecpp-ne.so.4    functions    0 of    0   objects   0 of   0
+coverage libgf.so.1         functions    0 of  251   objects   0 of   7
+coverage libm.so.2          functions  171 of  275   objects   0 of   1
+coverage libsocket.so.2     functions   62 of  114   objects   3 of   6
+coverage libusbdi.so.2      functions   30 of  103   objects   0 of   5

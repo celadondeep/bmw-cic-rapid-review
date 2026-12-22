@@ -1,0 +1,219 @@
+diff --git a/cpl/src/cic/dsp_h264.c b/cpl/src/cic/dsp_h264.c
+index 61718d5..372bc71 100644
+--- a/cpl/src/cic/dsp_h264.c
++++ b/cpl/src/cic/dsp_h264.c
+@@ -82,7 +82,8 @@ static int tiles_length4(const uint8_t *in, size_t len)
+ 
+ int dsp_au_inspect_length4(const uint8_t *in, size_t len, struct dsp_au *au)
+ {
+-    size_t pos = 0;
++    size_t pos = 0, first = 0, second = 0, end = 0;
++    unsigned gaps = 0;
+     memset(au, 0, sizeof(*au));
+     if (!in || len < 5)
+         return -1;
+@@ -107,6 +108,13 @@ int dsp_au_inspect_length4(const uint8_t *in, size_t len, struct dsp_au *au)
+         } else if (type == 0 || type > 23) {
+             au->dropped++;
+         } else {
++            if (!au->out_len)
++                first = pos;
++            else if (pos != end) {
++                ++gaps;
++                second = pos;
++            }
++            end = pos + 4u + n;
+             au->out_len += 4u + n;
+             au->nals++;
+             if (n > au->max_nal)
+@@ -120,7 +128,15 @@ int dsp_au_inspect_length4(const uint8_t *in, size_t len, struct dsp_au *au)
+     }
+     if (pos != len)
+         return -1;
+-    au->passthrough = (au->out_len == len && au->dropped == 0 && !au->sps && !au->pps);
++    /* Several consecutive discarded NALs count as one gap. Publish
++     * pointers only after the last length prefix has been validated. */
++    if (au->out_len && gaps <= 1) {
++        au->view = in + first;
++        if (gaps) {
++            au->tail = in + second;
++            au->tail_len = end - second;
++        }
++    }
+     return 0;
+ }
+ 
+diff --git a/cpl/src/cic/dsp_h264.h b/cpl/src/cic/dsp_h264.h
+index bdff693..3c4ce47 100644
+--- a/cpl/src/cic/dsp_h264.h
++++ b/cpl/src/cic/dsp_h264.h
+@@ -12,7 +12,10 @@
+ struct dsp_au {
+     size_t out_len;            /* bytes of kept length4 NALs (written to out, or inspected) */
+     int vcl, idr;              /* a slice / an IDR slice (NAL type 5) is in the AU */
+-    int passthrough;           /* length4 input can go to the ring verbatim (no SPS/PPS/reserved NALs) */
++    /* Borrowed length4 output: view[0..out_len-tail_len), then tail[0..tail_len).
++     * Both are NULL for empty output or when a copy is required. */
++    const uint8_t *view, *tail;
++    size_t tail_len;
+     unsigned nals, dropped;    /* NAL units kept / dropped (reserved types 0, 24..31) */
+     uint32_t max_nal;          /* largest kept NAL payload length (bytes, excluding 4-byte prefix) */
+     const uint8_t *sps, *pps;  /* first in-band SPS / PPS (not copied to out), or NULL */
+@@ -31,12 +34,12 @@ int dsp_au_to_length4(const uint8_t *in, size_t len, uint8_t *out, size_t cap, s
+ 
+ /* Inspects one 4-byte big-endian length-prefixed access unit in O(nals) without
+  * copying or scanning payload bytes. Checks exact tiling and forbidden_zero_bit,
+- * classifies VCL/IDR/SPS/PPS/reserved NALs, and sets au->passthrough = 1 when
+- * every NAL is kept verbatim (so the caller can write `in` straight to the ring).
++ * classifies VCL/IDR/SPS/PPS/reserved NALs. Return up to two spans in the
++ * input, including their length prefixes. Borrow only until the ring copy.
+  * Returns 0 if valid length4, or -1 if malformed or does not tile. */
+ int dsp_au_inspect_length4(const uint8_t *in, size_t len, struct dsp_au *au);
+ 
+-/* Slow path for length4 AUs where dsp_au_inspect_length4 reported passthrough == 0
++/* Slow path for length4 AUs where dsp_au_inspect_length4 reported a NULL view
+  * (in-band SPS/PPS or reserved NAL types 0/24..31): copies only kept NALs into
+  * out (cap >= au->out_len) with their 4-byte BE length prefixes. Returns 0 or -1. */
+ int dsp_au_filter_length4(const uint8_t *in, size_t len, uint8_t *out, size_t cap, struct dsp_au *au);
+diff --git a/cpl/src/cic/dsp_ring.c b/cpl/src/cic/dsp_ring.c
+index f364385..2a53489 100644
+--- a/cpl/src/cic/dsp_ring.c
++++ b/cpl/src/cic/dsp_ring.c
+@@ -57,6 +57,13 @@ int dsp_vring_put_tag(dsp_vring_hdr *r, const uint8_t *frame, uint32_t len, int
+ 
+ int dsp_vring_put_parts(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix_len,
+                         const uint8_t *frame, uint32_t frame_len, int idr, uint64_t pts_us, uint32_t tag)
++{
++    return dsp_vring_put_spans(r, prefix, prefix_len, frame, frame_len, NULL, 0, idr, pts_us, tag);
++}
++
++int dsp_vring_put_spans(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix_len,
++                        const uint8_t *first, uint32_t first_len, const uint8_t *tail, uint32_t tail_len,
++                        int idr, uint64_t pts_us, uint32_t tag)
+ {
+     dsp_vring_rec h;
+     uint32_t total, need, w, rd;
+@@ -64,17 +71,20 @@ int dsp_vring_put_parts(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix
+     uint8_t *data;
+     if (!r || !r->reader_pid)
+         return 1;                                   /* nobody listening */
+-    if ((prefix_len && !prefix) || (frame_len && !frame))
++    if ((prefix_len && !prefix) || (first_len && !first) || (tail_len && !tail))
+         return 1;
+-    if (prefix_len > r->size || frame_len > r->size - prefix_len)
++    if (!r->size || r->size > DSP_VRING_DATA || prefix_len > r->size ||
++        first_len > r->size - prefix_len || tail_len > r->size - prefix_len - first_len)
+         return 1;
+-    total = prefix_len + frame_len;
++    total = prefix_len + first_len + tail_len;
+     need_sz = (sizeof(h) + (size_t)total + 3u) & ~(size_t)3u;
+     if (need_sz > r->size / 2)
+         return 1;
+     need = (uint32_t)need_sz;
+     w = r->wpos;
+     rd = r->rpos;
++    if (w >= r->size || rd >= r->size)
++        return 1;
+     data = (uint8_t *)(r + 1);
+     if (w >= rd) {
+         if (need + (rd == 0 ? 4u : 0u) <= r->size - w)
+@@ -97,10 +107,13 @@ int dsp_vring_put_parts(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix
+     memcpy(data + w, &h, sizeof(h));
+     if (prefix_len)
+         memcpy(data + w + sizeof(h), prefix, prefix_len);
+-    if (frame_len)
+-        memcpy(data + w + sizeof(h) + prefix_len, frame, frame_len);
++    if (first_len)
++        memcpy(data + w + sizeof(h) + prefix_len, first, first_len);
++    if (tail_len)
++        memcpy(data + w + sizeof(h) + prefix_len + first_len, tail, tail_len);
++    /* Placement above guarantees w + need <= size, including after wrap. */
+     BARRIER();
+-    r->wpos = (w + need) % r->size;
++    r->wpos = w + need == r->size ? 0 : w + need;
+     return 0;
+ }
+ 
+diff --git a/cpl/src/cic/dsp_ring.h b/cpl/src/cic/dsp_ring.h
+index 0866e14..f589d2b 100644
+--- a/cpl/src/cic/dsp_ring.h
++++ b/cpl/src/cic/dsp_ring.h
+@@ -60,6 +60,12 @@ int dsp_vring_put_tag(dsp_vring_hdr *r, const uint8_t *frame, uint32_t len, int
+ int dsp_vring_put_parts(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix_len,
+                         const uint8_t *frame, uint32_t frame_len, int idr, uint64_t pts_us, uint32_t tag);
+ 
++/* Optional bootstrap prefix and two payload spans in one record. All
++ * source bytes are copied before publishing wpos. No ring layout change. */
++int dsp_vring_put_spans(dsp_vring_hdr *r, const uint8_t *prefix, uint32_t prefix_len,
++                        const uint8_t *first, uint32_t first_len, const uint8_t *tail, uint32_t tail_len,
++                        int idr, uint64_t pts_us, uint32_t tag);
++
+ /* Stores an avcC record in the header: cfg, cfg_len, then cfg_gen++ (the
+  * reader re-sends its stream header when cfg_gen changes). -1 if too long. */
+ int dsp_vring_set_config(dsp_vring_hdr *r, const uint8_t *avcc, uint32_t len);
+diff --git a/cpl/src/cic/video_dsp.c b/cpl/src/cic/video_dsp.c
+index d1e4df7..89b9fb8 100644
+--- a/cpl/src/cic/video_dsp.c
++++ b/cpl/src/cic/video_dsp.c
+@@ -92,6 +92,7 @@ struct video {
+     struct {
+         uint64_t start_us;
+         unsigned frames, written, dropped;
++        unsigned trimmed, split, copied;
+         unsigned long long conv_sum, put_sum;
+         unsigned conv_max, put_max;
+         uint32_t backlog_max;      /* bytes in the ring not yet read by cicaalive, before a put */
+@@ -407,11 +408,13 @@ static void timing_log(struct video *v, uint64_t now)
+     unsigned n = v->t.frames ? v->t.frames : 1;
+     LOGI(TAG, "timing ring %.1f s: %u frames, %u to the ring, %u dropped | AU->ring format "
+               "%.2f/%.2f ms, ring put %.2f/%.2f ms (avg/max) | ring backlog max "
+-              "%u KB | cicaalive's IDR requests so far %lu, phone's repeated avcC %lu",
++              "%u KB | cicaalive's IDR requests so far %lu, phone's repeated avcC %lu"
++              " | written trimmed %u split %u copied %u",
+          (double)(now - v->t.start_us) / 1e6, v->t.frames, v->t.written, v->t.dropped,
+          (double)v->t.conv_sum / n / 1000.0, v->t.conv_max / 1000.0,
+          (double)v->t.put_sum / n / 1000.0, v->t.put_max / 1000.0,
+-         (unsigned)(v->t.backlog_max / 1024), v->idr_asks, v->same_cfg);
++         (unsigned)(v->t.backlog_max / 1024), v->idr_asks, v->same_cfg,
++         v->t.trimmed, v->t.split, v->t.copied);
+     memset(&v->t, 0, sizeof(v->t));
+     v->t.start_us = now;
+ }
+@@ -466,9 +469,11 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
+     }
+     v->t.frames++;
+     if (length4 && dsp_au_inspect_length4(data, len, &au) == 0) {
+-        if (au.passthrough) {
+-            src = data;
+-            src_len = len;
++        if (au.view) {
++            /* The ring consumes both spans synchronously. src_len is
++             * the combined payload length used for statistics and PTS. */
++            src = au.view;
++            src_len = au.out_len;
+         } else if (au.out_len > 0) {
+             if (ensure_buf(v, au.out_len) != 0) {
+                 video_input_dropped(v);
+@@ -576,7 +581,8 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
+     rec_len = sei_len + src_len;
+     put_us = mark = dsp_now_us();       /* the record's PTS */
+     if (!v->reader_alive ||
+-        dsp_vring_put_parts(v->ring, sei_len ? sei : NULL, (uint32_t)sei_len, src, (uint32_t)src_len,
++        dsp_vring_put_spans(v->ring, sei_len ? sei : NULL, (uint32_t)sei_len,
++                            src, (uint32_t)(src_len - au.tail_len), au.tail, (uint32_t)au.tail_len,
+                             au.idr, mark, cpr_frame_tag(sei_len ? sei_session : 0))) {
+         v->ring->frames_drop++;
+         v->dropped++;
+@@ -593,6 +599,12 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
+     }
+     if (timing) {
+         d = us_since(&mark);
++        if (au.tail_len)
++            v->t.split++;
++        else if (!au.view)
++            v->t.copied++;
++        else if (src_len != len)
++            v->t.trimmed++;
+         v->t.put_sum += d;
+         if (d > v->t.put_max)
+             v->t.put_max = d;

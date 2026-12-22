@@ -1,0 +1,97 @@
+--- a/cpl/src/cic/rgb_mailbox.c
++++ b/cpl/src/cic/rgb_mailbox.c
+@@ -406,7 +406,22 @@
+     return 4 + n;
+ }
+ 
+-void cpr_frame_sent(uint32_t sei_session, uint64_t arrival_us)
++/* Both the polling thread and the producer observe the same 16-bit
++ * cumulative counter. Sample it under g_lock: an old sample overtaking a
++ * new one would otherwise look like a wrap by almost 65536 frames. */
++static int reader_drops_locked(const volatile uint32_t *counter)
++{
++    uint32_t word = *counter, lo = word & 0xffffu, d;
++    if ((word >> 16) != (g_session & 0xffffu) || lo == g_drop_lo)
++        return 0;
++    d = (lo - g_drop_lo) & 0xffffu;
++    g_drop_lo = lo;
++    /* Never publish zero while the counter is active. */
++    g_drop = g_drop + d < g_sent ? g_drop + d : g_sent - 1;
++    return 1;
++}
++
++void cpr_frame_sent(uint32_t sei_session, uint64_t arrival_us, const volatile uint32_t *counter)
+ {
+     pthread_mutex_lock(&g_lock);
+     if (g_mb && g_stream_on && g_session) {
+@@ -417,6 +432,7 @@
+         if (g_sent_on) {
+             g_sent++;
+             g_arrival[g_sent % CPR_ARRIVALS] = arrival_us;
++            reader_drops_locked(counter);
+             g_mb[CPR_H_SENT] = g_sent - g_drop;   /* one aligned word store */
+         }
+     }
+@@ -433,17 +449,11 @@
+     return t;
+ }
+ 
+-void cpr_reader_dropped(uint32_t word)
+-{
+-    uint32_t lo = word & 0xffffu, d;
+-    pthread_mutex_lock(&g_lock);
+-    if (g_mb && g_stream_on && g_session && g_sent_on && word >> 16 == (g_session & 0xffffu) && lo != g_drop_lo) {
+-        d = (lo - g_drop_lo) & 0xffffu;
+-        g_drop_lo = lo;
+-        /* never to 0: the DSP takes sent 0 as a host without the counter */
+-        g_drop = g_drop + d < g_sent ? g_drop + d : g_sent - 1;
++void cpr_reader_dropped(const volatile uint32_t *counter)
++{
++    pthread_mutex_lock(&g_lock);
++    if (g_mb && g_stream_on && g_session && g_sent_on && reader_drops_locked(counter))
+         g_mb[CPR_H_SENT] = g_sent - g_drop;
+-    }
+     pthread_mutex_unlock(&g_lock);
+ }
+ 
+--- a/cpl/src/cic/rgb_mailbox.h
++++ b/cpl/src/cic/rgb_mailbox.h
+@@ -162,13 +162,14 @@
+  * a session that has ended meanwhile, do not count. arrival_us: CLOCK_MONOTONIC when the
+  * access unit reached video_frame, kept for the last CPR_ARRIVALS records (latency). */
+ #define CPR_ARRIVALS 512u
+-void cpr_frame_sent(uint32_t sei_session, uint64_t arrival_us);
++void cpr_frame_sent(uint32_t sei_session, uint64_t arrival_us, const volatile uint32_t *counter);
+ /* The record's tag, asked before it is put: session (low 16 bits) << 16 | 1 when cpr_frame_sent will
+  * count it, else 0. cicaalive drops waiting records to catch up and reports those that counted in the
+- * ring header's pad[3] as session << 16 | dropped (mod 2^16). cpr_reader_dropped(that word) takes them off the sent count: they never reach the decoder, and with sent - decoded >= 2 for
++ * ring header's pad[3] as session << 16 | dropped (mod 2^16). cpr_reader_dropped(&pad[3]) takes them off the sent count: they never reach the decoder, and with sent - decoded >= 2 for
+  * good the DSP would skip every output. A word of another session is ignored. */
+ uint32_t cpr_frame_tag(uint32_t sei_session);
+-void cpr_reader_dropped(uint32_t word);
++/* Both functions borrow &pad[3] only for the duration of the call. */
++void cpr_reader_dropped(const volatile uint32_t *counter);
+ /* The sent count, less what cicaalive dropped, of the current session (0 before its first SEI record); *session = the
+  * current session id (0 = none). */
+ uint32_t cpr_sent(uint32_t *session);
+--- a/cpl/src/cic/video_dsp.c
++++ b/cpl/src/cic/video_dsp.c
+@@ -184,7 +184,7 @@
+             v->reader_alive = alive;
+             last_pid = pid;
+         }
+-        cpr_reader_dropped(((volatile uint32_t *)v->ring->pad)[3]);   /* cicaalive caught up: sent follows at once */
++        cpr_reader_dropped(&v->ring->pad[3]);   /* cicaalive caught up: sent follows at once */
+         pthread_mutex_lock(&v->lock);
+         configured = v->configured;
+         self = v->self_idr;
+@@ -592,8 +592,7 @@
+     /* RGB route: the host block's sent count (only records in the ring; the drops above do
+      * not count), with this access unit's arrival for the flip thread's latency estimate (a
+      * log line only: with logging off the put time stands in). */
+-    cpr_frame_sent(sei_len ? sei_session : 0, timing ? start : put_us);
+-    cpr_reader_dropped(((volatile uint32_t *)v->ring->pad)[3]);
++    cpr_frame_sent(sei_len ? sei_session : 0, timing ? start : put_us, &v->ring->pad[3]);
+     if (v->need_idr) {
+         /* Clear any stale key-frame request queued while waiting for this IDR
+          * so the poller does not trigger an unnecessary second IDR. */

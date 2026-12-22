@@ -1,0 +1,67 @@
+third_party/lwip/src/core/ipv6/nd6.c:108:13: warning: 'nd6_tmr_rs_reduction' defined but not used [-Wunused-variable]
+  108 | static u8_t nd6_tmr_rs_reduction;
+      |             ^~~~~~~~~~~~~~~~~~~~
+../../../output/build/build/patched/faad2/libfaad/huffman.c:89:16: warning: 'unsigned_cb' defined but not used [-Wunused-variable]
+   89 | static uint8_t unsigned_cb[32] = { 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+      |                ^~~~~~~~~~~
+In function 'decode_cpe',
+    inlined from 'raw_data_block' at ../../../output/build/build/patched/faad2/libfaad/syntax.c:470:13:
+../../../output/build/build/patched/faad2/libfaad/syntax.c:441:61: warning: dangling pointer to 'tag' may be used [-Wdangling-pointer=]
+  441 |         hDecoder->internal_channel[hDecoder->pce.cpe_channel[tag]] = channels;
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~
+../../../output/build/build/patched/faad2/libfaad/syntax.c: In function 'raw_data_block':
+../../../output/build/build/patched/faad2/libfaad/syntax.c:395:13: note: 'tag' declared here
+  395 |     uint8_t tag = 0;
+      |             ^~~
+third_party/opus/src/repacketizer.c: In function 'opus_repacketizer_out_range_impl':
+third_party/opus/src/repacketizer.c:305:11: warning: unused variable 'ret' [-Wunused-variable]
+  305 |       int ret = opus_packet_extensions_generate(&data[ext_begin], ext_len, all_extensions, ext_count, 0);
+      |           ^~~
+In function 'silk_NLSF2A_find_poly',
+    inlined from 'silk_NLSF2A' at third_party/opus/silk/NLSF2A.c:116:5:
+third_party/opus/silk/NLSF2A.c:54:19: warning: 'cos_LSF_QA' may be used uninitialized [-Wmaybe-uninitialized]
+   54 |     out[1] = -cLSF[0];
+      |               ~~~~^~~
+third_party/opus/silk/NLSF2A.c: In function 'silk_NLSF2A':
+third_party/opus/silk/NLSF2A.c:83:16: note: 'cos_LSF_QA' declared here
+   83 |     opus_int32 cos_LSF_QA[ SILK_MAX_ORDER_LPC ];
+      |                ^~~~~~~~~~
+In function 'silk_NLSF2A_find_poly',
+    inlined from 'silk_NLSF2A' at third_party/opus/silk/NLSF2A.c:117:5:
+third_party/opus/silk/NLSF2A.c:54:19: warning: 'cos_LSF_QA' may be used uninitialized [-Wmaybe-uninitialized]
+   54 |     out[1] = -cLSF[0];
+      |               ~~~~^~~
+third_party/opus/silk/NLSF2A.c: In function 'silk_NLSF2A':
+third_party/opus/silk/NLSF2A.c:83:16: note: 'cos_LSF_QA' declared here
+   83 |     opus_int32 cos_LSF_QA[ SILK_MAX_ORDER_LPC ];
+      |                ^~~~~~~~~~
+third_party/playfair/sap_hash.c: In function 'sap_hash':
+third_party/playfair/sap_hash.c:24:14: warning: unused variable 'out_words' [-Wunused-variable]
+   24 |    uint32_t* out_words = (uint32_t*)keyOut;
+      |              ^~~~~~~~~
+third_party/playfair/hand_garble.c: In function 'garble':
+third_party/playfair/hand_garble.c:98:95: warning: suggest parentheses around '-' in operand of '&' [-Wparentheses]
+   98 |    buffer1[15] = (3*(((buffer1[72] >> (buffer4[buffer1[190] % 21] & 7)) ^ (buffer1[72] << ((7 - (buffer4[buffer1[190] % 21]-1)&7)))) - (3*buffer4[buffer1[126] % 21]))) ^ buffer1[15];
+      |                                                                                             ~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+third_party/playfair/omg_hax.c: In function 'cycle':
+third_party/playfair/omg_hax.c:210:19: warning: unused variable 'buffer' [-Wunused-variable]
+  210 |    unsigned char* buffer = (unsigned char*)&ab;
+      |                   ^~~~~~
+third_party/playfair/omg_hax.c: In function 'decryptMessage':
+third_party/playfair/omg_hax.c:380:19: warning: unused variable 'word' [-Wunused-variable]
+  380 |          uint32_t word;
+      |                   ^~~~
+third_party/playfair/omg_hax.c: In function 'generate_session_key':
+third_party/playfair/omg_hax.c:469:18: warning: unused variable 'otherHash' [-Wunused-variable]
+  469 |    unsigned char otherHash[16] PF_ALIGNED;
+      |                  ^~~~~~~~~
+third_party/playfair/omg_hax.c:465:18: warning: unused variable 'Q' [-Wunused-variable]
+  465 |    unsigned char Q[210] PF_ALIGNED;
+      |                  ^
+src/dsp/cicaalive/cicaalive.c: In function 'dsp_open':
+src/dsp/cicaalive/cicaalive.c:1065:9: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+ 1065 |         if (!rc) break; d.strm = 0; usleep(250000); } }
+      |         ^~
+src/dsp/cicaalive/cicaalive.c:1065:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+ 1065 |         if (!rc) break; d.strm = 0; usleep(250000); } }
+      |                         ^

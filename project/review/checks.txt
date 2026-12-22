@@ -1,0 +1,105 @@
+b2821cbd1fac725af876d4c2ddd82c52fd0a4cb7
+baseline
+video.c
+dsp_h264.c
+Generating Code...
+FAIL p->self_idr==1
+FAIL p->dropped==1 && p->t.dropped==1 && !ring.frames_drop
+FAIL p->need_idr && p->self_idr && p->written==3
+FAIL p->need_idr && p->self_idr && p->written==4
+FAIL p->need_idr && p->self_idr && p->dropped==before+1 && p->malformed==3
+Video: 8/13 passed
+usb.cpp
+FAIL probe(46000,1)==AO_ON && attempts==4 && watching
+USB: 13/14 passed
+
+Original files restored byte-for-byte.
+
+video
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+FAIL probe(46000,1)==AO_ON && attempts==4 && watching
+USB: 13/14 passed
+
+Original files restored byte-for-byte.
+
+usb
+video.c
+dsp_h264.c
+Generating Code...
+FAIL p->self_idr==1
+FAIL p->dropped==1 && p->t.dropped==1 && !ring.frames_drop
+FAIL p->need_idr && p->self_idr && p->written==3
+FAIL p->need_idr && p->self_idr && p->written==4
+FAIL p->need_idr && p->self_idr && p->dropped==before+1 && p->malformed==3
+Video: 8/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.
+
+both
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.
+
+0c9c3b160d7c8b5ddc32083ad2b8d2b08844048f
+baseline
+video.c
+dsp_h264.c
+Generating Code...
+FAIL p->self_idr==1
+FAIL p->dropped==1 && p->t.dropped==1 && !ring.frames_drop
+FAIL p->need_idr && p->self_idr && p->written==3
+FAIL p->need_idr && p->self_idr && p->written==4
+FAIL p->need_idr && p->self_idr && p->dropped==before+1 && p->malformed==3
+Video: 8/13 passed
+usb.cpp
+FAIL probe(46000,1)==AO_ON && attempts==4 && watching
+USB: 13/14 passed
+
+Original files restored byte-for-byte.
+
+video
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+FAIL probe(46000,1)==AO_ON && attempts==4 && watching
+USB: 13/14 passed
+
+Original files restored byte-for-byte.
+
+usb
+video.c
+dsp_h264.c
+Generating Code...
+FAIL p->self_idr==1
+FAIL p->dropped==1 && p->t.dropped==1 && !ring.frames_drop
+FAIL p->need_idr && p->self_idr && p->written==3
+FAIL p->need_idr && p->self_idr && p->written==4
+FAIL p->need_idr && p->self_idr && p->dropped==before+1 && p->malformed==3
+Video: 8/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.
+
+both
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.

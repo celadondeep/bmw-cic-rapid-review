@@ -1,0 +1,62 @@
+Source inputs, FAAD2 patch, icons and all five release DSP files checked.
+== cpl 2026.12.16
+mbedtls 107
+lwip 38
+faad2 18
+opus 122
+opus 2
+cicplay 80
+playfair 5
+cicplay 3
+cicplay 2
+cicplay 3
+  libcicplay.so   2046504 bytes
+  CPPlugin.so       17664 bytes
+  auxsrc            12544 bytes
+  cicaalive         50328 bytes
+  dspload           13180 bytes
+  fw/            3 file(s): rtl8821c_config.bin, rtl8821c_fw.bin, rtw8821c_fw.bin
+  MFI/           MISSING: certificate.p7b + identity.pk8 not in MFI_DIR (not set)
+  ICONS/         3 file(s): icon_104.png, icon_156.png, icon_256.png
+== stick: /output/build/usb
+  H.264 blob: Upstream 2026.12.16 / h264blob.bin
+  H.264 blob, image 2363004: Upstream 2026.12.16 / h264blob_2363004.bin
+  H.264 blob, image 2362340: Upstream 2026.12.16 / h264blob_2362340.bin
+  H.264 blob, image 2362232: Upstream 2026.12.16 / h264blob_2362232.bin
+  H.264 blob, image 2026684: Upstream 2026.12.16 / h264blob_2026684.bin
+  CPL/CPPlugin.manifest              519
+  CPL/CPPlugin.so                  17664
+  CPL/CPPlugin.xml                  1605
+  CPL/auxsrc                       12544
+  CPL/cicaalive                    50328
+  CPL/dspload                      13180
+  CPL/fw/rtl8821c_config.bin          10
+  CPL/fw/rtl8821c_fw.bin           54636
+  CPL/fw/rtw8821c_fw.bin          139472
+  CPL/h264blob.bin               1102132
+  CPL/h264blob_2026684.bin       1085748
+  CPL/h264blob_2362232.bin       1085748
+  CPL/h264blob_2362340.bin       1085748
+  CPL/h264blob_2363004.bin       1085748
+  CPL/install.sh                   13679
+  CPL/libcicplay.so              2046504
+  CPLSET/autostart.off                 2
+  CPLSET/buttons.txt                3490
+  CPLSET/drive.txt                     2
+  CPLSET/logs.on                       2
+  CPLSET/maxfps.txt                    3
+  CPLSET/name.txt                      4
+  CPLSET/switches.list                25
+  ICONS/icon_104.png                1566
+  ICONS/icon_156.png                2234
+  ICONS/icon_256.png                3536
+  VERSION                             11
+  copie_scr.sh                      2902
+zip (no MFI/: copy the MFi identity to the stick yourself): /output/build/cic_cpl-2026.12.16.zip
+recovery zip: /output/build/cic_cpl-recovery.zip
+ok   /output/build/usb/CPL/CPPlugin.so
+ok   /output/build/usb/CPL/libcicplay.so
+ok   /output/build/usb/CPL/auxsrc
+ok   /output/build/usb/CPL/cicaalive
+ok   /output/build/usb/CPL/dspload
+SH-4 build checked

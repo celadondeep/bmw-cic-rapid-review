@@ -1,0 +1,29 @@
+   text	   data	    bss	    dec	    hex	filename
+   3120	      0	      0	   3120	    c30	/tmp/dsp_h264-Os.o
+    944	      0	      0	    944	    3b0	/tmp/dsp_ring-Os.o
+   8455	      8	      8	   8471	   2117	/tmp/video_dsp-Os.o
+   text	   data	    bss	    dec	    hex	filename
+   3748	      0	      0	   3748	    ea4	/tmp/dsp_h264-O2.o
+   1012	      0	      0	   1012	    3f4	/tmp/dsp_ring-O2.o
+   9195	      8	      8	   9211	   23fb	/tmp/video_dsp-O2.o
+TEST video-Os
+Video: 23/23 passed
+TEST spans-Os
+Length4: 37448 sequences matched, 74896 incomplete inputs rejected
+TEST ring-Os
+Ring: 13824 cursor/layout combinations and 3 rejected submissions passed
+TEST video-O2
+Video: 23/23 passed
+TEST spans-O2
+Length4: 37448 sequences matched, 74896 incomplete inputs rejected
+TEST ring-O2
+Ring: 13824 cursor/layout combinations and 3 rejected submissions passed
+TEST usb
+USB: 14/14 passed
+TEST counter
+After competing sample, 100 sent, 2 dropped: 98 (expected 98)
+Lock acquisitions for submit + drop accounting: 1
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+TEST pcm
+FIFO comparison passed: 1280 cases
+OK

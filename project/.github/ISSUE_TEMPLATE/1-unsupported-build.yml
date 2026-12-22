@@ -1,0 +1,68 @@
+name: Unsupported HmiMain build or DSP image
+description: The installer stops with DSP_PATCH_FAILED_UNKNOWN_DSP_IMAGE, Connect shows "Unsupported Version", or the install menu offers only Extract FS0.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Support depends on the HmiMain build and the DSP image, not on the car, but it needs a CIC HIGH: see [Which head units work?](https://github.com/wdijahah/bmw-cic-mmi/blob/main/FAQ.md#which-head-units-work). Compare yours with the [supported builds](https://github.com/wdijahah/bmw-cic-mmi/blob/main/cpl/README.md#supported-hmimain-builds) and search the [open issues](https://github.com/wdijahah/bmw-cic-mmi/issues) first: your build may already have been reported. If it has, add your files to that issue instead.
+
+        The install menu also says "CIC Unsupported" when `REMOTE_HMI` is not coded. See [What coding does the car need?](https://github.com/wdijahah/bmw-cic-mmi/blob/main/FAQ.md#what-coding-does-the-car-need)
+
+        **Never attach `fs0.img`.** It holds your VIN and other private data.
+  - type: input
+    id: build
+    attributes:
+      label: HmiMain build
+      placeholder: CIC_L6_1009 B1009-500-1019C Build 91
+    validations:
+      required: true
+  - type: input
+    id: dsp
+    attributes:
+      label: DSP image
+      description: The size of `dvd_dm642.bin` in bytes.
+      placeholder: "2356132"
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and year
+      placeholder: E90 325i, 2010
+    validations:
+      required: true
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What you see
+      multiple: true
+      options:
+        - The installer stops with DSP_PATCH_FAILED_UNKNOWN_DSP_IMAGE
+        - Connect shows "Unsupported Version"
+        - The install menu offers only Extract FS0 and Close
+        - Something else (describe it below)
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: >-
+        Attach `HmiMain`, `dvd_dm642.bin` and the other files listed in
+        [cpl/README.md](https://github.com/wdijahah/bmw-cic-mmi/blob/main/cpl/README.md#supported-hmimain-builds),
+        which also says how to get them. Put them in a .zip: GitHub does not accept files without a known extension.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the open issues and found no report of this build.
+          required: true
+        - label: I did not attach `fs0.img`.
+          required: true

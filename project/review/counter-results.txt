@@ -1,0 +1,61 @@
+b2821cbd1fac725af876d4c2ddd82c52fd0a4cb7
+baseline
+counter.c
+After competing sample, 100 sent, 2 dropped: 1 (expected 98)
+Lock acquisitions for submit + drop accounting: 2
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+
+Original files restored byte-for-byte.
+
+counter
+counter.c
+After competing sample, 100 sent, 2 dropped: 98 (expected 98)
+Lock acquisitions for submit + drop accounting: 1
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+
+Original files restored byte-for-byte.
+
+all
+counter.c
+After competing sample, 100 sent, 2 dropped: 98 (expected 98)
+Lock acquisitions for submit + drop accounting: 1
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.
+
+0c9c3b160d7c8b5ddc32083ad2b8d2b08844048f
+baseline
+counter.c
+After competing sample, 100 sent, 2 dropped: 1 (expected 98)
+Lock acquisitions for submit + drop accounting: 2
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+
+Original files restored byte-for-byte.
+
+counter
+counter.c
+After competing sample, 100 sent, 2 dropped: 98 (expected 98)
+Lock acquisitions for submit + drop accounting: 1
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+
+Original files restored byte-for-byte.
+
+all
+counter.c
+After competing sample, 100 sent, 2 dropped: 98 (expected 98)
+Lock acquisitions for submit + drop accounting: 1
+Session, repeated counter, 16-bit wrap, inactive stream: PASS
+video.c
+dsp_h264.c
+Generating Code...
+Video: 13/13 passed
+usb.cpp
+USB: 14/14 passed
+
+Original files restored byte-for-byte.

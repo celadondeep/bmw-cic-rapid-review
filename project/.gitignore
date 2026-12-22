@@ -1,0 +1,6 @@
+# Build output (builds and tests run in the tree). Nothing else is kept beside the code: the MFi identity, icons,
+# firmware and every other input or artifact live outside the repo (MFI_DIR, ICONS_DIR, FW_DIR).
+out/
+build*/
+*.o
+__pycache__/

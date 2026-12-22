@@ -1,0 +1,10 @@
+**/MFI/identity.pk8
+**/MFI/certificate.p7b
+*.pk8
+*.p7b
+*.pfx
+.env
+__pycache__/
+fs0.img
+CICINFO.TXT
+CPLOGS/

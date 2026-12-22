@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- IDs must match CPPlugin.cpp. -->
+<pluginApps>
+  <pluginApp applicationType="Multimedia" applicationWeight="0" text="Apple CarPlay">
+    <actions>
+      <hmiAction id="303" target="20" />
+      <raAction id="381" />
+      <raAction id="387" />
+      <raAction id="389" />
+      <raAction id="304" />
+      <hmiAction id="403" target="410" />
+      <raAction id="411" />
+    </actions>
+    <models>
+      <raDataModel id="382" />
+      <raDataModel id="386" />
+      <raDataModel id="440" />
+      <raDataModel id="441" />
+      <raDataModel id="442" />
+      <raDataModel id="443" />
+      <raDataRequestModel id="430" modelType="vehicle.location" />
+      <raDataRequestModel id="431" modelType="mmi.language" />
+    </models>
+    <hmiStates>
+      <hmiState id="20" text="Apple CarPlay">
+        <components>
+          <button id="21" action="381" text="Connect" model="440" />
+          <button id="22" action="387" text="Disconnect" model="441" />
+          <button id="26" action="389" text="Auto-open" model="442" />
+          <button id="24" action="304" text="Logging" model="443" />
+          <label id="23" text="" model="382" />
+          <label id="27" text="" model="386" />
+        </components>
+      </hmiState>
+      <terminalUI id="410" action="411" text="Apple CarPlay">
+        <properties><property id="26" value="2,0,8" /></properties>
+        <components />
+      </terminalUI>
+    </hmiStates>
+    <events>
+      <actionEvent id="402" action="403" />
+      <actionEvent id="406" action="303" />
+    </events>
+  </pluginApp>
+</pluginApps>

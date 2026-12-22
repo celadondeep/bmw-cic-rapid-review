@@ -1,0 +1,16 @@
+bench.c
+FIFO comparison passed: 1280 cases
+MSVC /O2, x64, mocked I/O and locks. Median of 11 runs, alternating order.
+channels frames   old_ns/packet new_ns/packet  time_saved
+2         96           64.7          62.1        4.0%
+2        240          170.9         145.8       14.6%
+2        352          248.3         212.5       14.4%
+2        480          337.7         287.7       14.8%
+2        504          353.9         299.7       15.3%
+2       1024          725.6         606.2       16.4%
+1         96           69.5          46.2       33.5%
+1        240          177.0          96.7       45.3%
+1        352          256.3         136.5       46.8%
+1        480          347.0         181.4       47.7%
+1        504          359.7         189.2       47.4%
+1       1024          733.6         379.2       48.3%

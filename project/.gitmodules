@@ -1,0 +1,12 @@
+[submodule "third_party/mbedtls"]
+	path = aa/third_party/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls.git
+[submodule "cpl/third_party/faad2"]
+	path = cpl/third_party/faad2
+	url = https://github.com/knik0/faad2.git
+[submodule "cpl/third_party/lwip"]
+	path = cpl/third_party/lwip
+	url = https://github.com/lwip-tcpip/lwip.git
+[submodule "cpl/third_party/monocypher"]
+	path = cpl/third_party/monocypher
+	url = https://github.com/LoupVaillant/Monocypher.git

@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pluginApps>
+  <pluginApp applicationType="Multimedia" applicationWeight="0" text="Android Auto">
+    <actions>
+      <hmiAction id="3" target="10" />
+      <raAction id="181" />
+      <raAction id="185" />
+      <raAction id="187" />
+      <raAction id="189" />
+      <hmiAction id="203" target="210" />
+      <raAction id="211" />
+      <raAction id="204" />
+      <raAction id="191" />
+    </actions>
+    <models>
+      <raDataModel id="182" />
+      <raDataModel id="186" />
+      <raDataModel id="240" />
+      <raDataModel id="241" />
+      <raDataModel id="242" />
+      <raDataModel id="243" />
+      <raDataModel id="244" />
+      <raDataModel id="245" />
+      <raDataRequestModel id="230" modelType="vehicle.location" />
+      <raDataRequestModel id="231" modelType="mmi.language" />
+    </models>
+    <hmiStates>
+      <hmiState id="10" text="Android Auto">
+        <components>
+          <button id="11" action="181" text="Connect" model="240" />
+          <button id="15" action="187" text="Disconnect" model="241" />
+          <button id="12" action="185" text="Zoom Mode" model="242" />
+          <button id="16" action="189" text="Switch Audio" model="243" />
+          <button id="14" action="204" text="Logging" model="244" />
+          <button id="17" action="191" text="Autoconnect" model="245" />
+          <label id="13" text="Screen: " model="186" />
+        </components>
+      </hmiState>
+      <terminalUI id="210" action="211" text="Auto">
+        <properties><property id="26" value="2,0,8" /></properties>
+        <components />
+      </terminalUI>
+    </hmiStates>
+    <events>
+      <actionEvent id="202" action="203" />
+      <actionEvent id="206" action="3" />
+    </events>
+  </pluginApp>
+</pluginApps>

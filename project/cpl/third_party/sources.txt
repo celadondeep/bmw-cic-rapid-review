@@ -1,0 +1,72 @@
+# The third-party C files the build compiles (tools/build.py), one per line:
+# <library> <path inside third_party/<library>>. faad2, lwip and monocypher are their whole upstream trees
+# (git submodules at the release tags), so only the files listed here are built: FAAD2's AAC-LC decoder without
+# SBR/PS/SSR/DRM (the build patches a copy of it: ../patches/faad2-2.11.4-aac-eld.patch adds AAC-ELD, then
+# faad2-2.11.4-sh4.patch has the costly parts done by ../src/cic/aac_fb.c and aac_spectrum.c), lwIP's core,
+# IPv4/IPv6, the API and Ethernet (our port is ../src/lwip_port), Monocypher's
+# library and its Ed25519 option. opus is our trimmed copy (local changes: see NOTICE): all of its .c files, and its
+# SH-4 assembly (celt/sh4, silk/sh4), which tools/build.py names.
+# playfair is UxPlay's lib/playfair (FairPlay v3 for screen mirroring, GPL-3.0) with one local change (pf_align.h,
+# see NOTICE).
+faad2 libfaad/bits.c
+faad2 libfaad/cfft.c
+faad2 libfaad/common.c
+faad2 libfaad/decoder.c
+faad2 libfaad/drc.c
+faad2 libfaad/error.c
+faad2 libfaad/filtbank.c
+faad2 libfaad/huffman.c
+faad2 libfaad/is.c
+faad2 libfaad/mdct.c
+faad2 libfaad/mp4.c
+faad2 libfaad/ms.c
+faad2 libfaad/output.c
+faad2 libfaad/pns.c
+faad2 libfaad/pulse.c
+faad2 libfaad/specrec.c
+faad2 libfaad/syntax.c
+faad2 libfaad/tns.c
+lwip src/api/api_lib.c
+lwip src/api/api_msg.c
+lwip src/api/err.c
+lwip src/api/netbuf.c
+lwip src/api/netifapi.c
+lwip src/api/sockets.c
+lwip src/api/tcpip.c
+lwip src/core/def.c
+lwip src/core/inet_chksum.c
+lwip src/core/init.c
+lwip src/core/ip.c
+lwip src/core/ipv4/etharp.c
+lwip src/core/ipv4/icmp.c
+lwip src/core/ipv4/ip4.c
+lwip src/core/ipv4/ip4_addr.c
+lwip src/core/ipv4/ip4_frag.c
+lwip src/core/ipv6/ethip6.c
+lwip src/core/ipv6/icmp6.c
+lwip src/core/ipv6/inet6.c
+lwip src/core/ipv6/ip6.c
+lwip src/core/ipv6/ip6_addr.c
+lwip src/core/ipv6/ip6_frag.c
+lwip src/core/ipv6/mld6.c
+lwip src/core/ipv6/nd6.c
+lwip src/core/mem.c
+lwip src/core/memp.c
+lwip src/core/netif.c
+lwip src/core/pbuf.c
+lwip src/core/raw.c
+lwip src/core/stats.c
+lwip src/core/sys.c
+lwip src/core/tcp.c
+lwip src/core/tcp_in.c
+lwip src/core/tcp_out.c
+lwip src/core/timeouts.c
+lwip src/core/udp.c
+lwip src/netif/ethernet.c
+monocypher src/monocypher.c
+monocypher src/optional/monocypher-ed25519.c
+playfair hand_garble.c
+playfair modified_md5.c
+playfair omg_hax.c
+playfair playfair.c
+playfair sap_hash.c

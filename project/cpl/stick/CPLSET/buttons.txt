@@ -1,0 +1,85 @@
+# CarPlay button mappings (copied to /mnt/hbdebug/cpl/buttons.txt on install).
+# Format: <button>=<action> (case-insensitive; lines starting with # are comments).
+# Omitted buttons keep their defaults. Invalid lines are logged and ignored.
+#
+# SINGLE BUTTONS (any single action)
+#   menu option media radio tel nav   iDrive hardkeys (while CarPlay is shown)
+#   back            iDrive BACK (while CarPlay is shown)
+#   knob_press      iDrive knob, pushed (while CarPlay is shown)
+#   tilt_up tilt_down tilt_left tilt_right
+#                   iDrive knob, pushed sideways (while CarPlay is shown; also: pan)
+#   mfl_voice       Steering-wheel voice / PTT button
+#   mfl_tel         Steering-wheel telephone button
+#   mfl_wheel_press Steering-wheel scroll wheel, short push (F-series)
+#   mfl_wheel_hold  Steering-wheel scroll wheel, held 0.7 s or longer (F-series)
+#
+# TWO-WAY INPUTS (skip, knob, stock)
+#   mfl_skip        Steering-wheel track skip buttons
+#   panel_skip      Center-stack |<< >>| skip buttons
+#   mfl_wheel       Steering-wheel scroll wheel, turned (F-series)
+#   knob            iDrive knob, turned (while CarPlay is shown)
+#
+# ONE DIRECTION of a two-way input (any single action; unset = as the line above says)
+#   mfl_skip_next  mfl_skip_prev  panel_skip_next  panel_skip_prev
+#   mfl_wheel_up   mfl_wheel_down  knob_left  knob_right
+#
+# Two-way actions:
+#   skip         Next / previous track (wheel: down = next, up = previous)
+#   knob         Turn CarPlay's knob: scroll through lists and icons
+#
+# mfl_wheel_inverted  Scroll wheel direction: 0 = as above (default), 1 = the other way round
+#                     (skip: up = next, down = previous; knob: the knob turns the other way).
+#                     mfl_wheel_up / mfl_wheel_down set on their own are not swapped.
+#
+# Single actions:
+#   stock        Leave it to the BMW CIC. For back, knob, knob_press, tilt_* and
+#                mfl_wheel_hold, or one direction of an input CarPlay uses: does nothing
+#   home         CarPlay Home
+#   select       CarPlay Select (the knob's push)
+#   back         CarPlay Back
+#   knob_left    One step of CarPlay's knob to the left
+#   knob_right   One step of CarPlay's knob to the right
+#   pan          Pan the map while held (tilt_* only)
+#   cic_home     Leave CarPlay display to CIC Main Menu (keeps background audio)
+#   maps         Open CarPlay Maps
+#   now_playing  Open CarPlay Now Playing
+#   phone        Open CarPlay Phone
+#   music        Open CarPlay Music
+#   siri         Activate Siri
+#   play_pause   Toggle media Play / Pause
+#   play         Media Play
+#   pause        Media Pause
+#   next         Next track
+#   prev         Previous track (most players first restart a song that is already under way)
+#   call         Answer ringing / end active call (even when hidden), else CarPlay Phone
+#   call_only    Answer ringing / end active call, else pass through to stock BMW phone
+#   call_accept  Answer call (Telephony Hook Switch)
+#   call_end     End call (Telephony Drop)
+#   mute         Mute call microphone
+#
+# Example: the scroll wheel as the iDrive knob
+#   mfl_wheel=knob
+#   mfl_wheel_press=select
+#   mfl_wheel_hold=back
+
+menu=home
+option=cic_home
+media=now_playing
+radio=stock
+tel=phone
+nav=maps
+back=back
+knob=knob
+knob_press=select
+tilt_up=pan
+tilt_down=pan
+tilt_left=pan
+tilt_right=pan
+mfl_voice=siri
+mfl_tel=call
+mfl_skip=skip
+panel_skip=skip
+mfl_wheel=skip
+mfl_wheel_press=play_pause
+mfl_wheel_hold=stock
+mfl_wheel_inverted=0

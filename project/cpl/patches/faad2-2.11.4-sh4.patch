@@ -1,0 +1,921 @@
+--- a/libfaad/cfft.c
++++ b/libfaad/cfft.c
+@@ -37,6 +37,7 @@
+ 
+ /* isign is +1 for backward and -1 for forward transforms */
+ 
++#ifndef AAC_FB /* aac_fb.c has its own */
+ #include "common.h"
+ #include "structs.h"
+ 
+@@ -1047,4 +1048,4 @@
+ 
+     if (cfft) faad_free(cfft);
+ }
+-
++#endif
+--- a/libfaad/common.c
++++ b/libfaad/common.c
+@@ -35,6 +35,9 @@
+ 
+ #include <stdlib.h>
+ #include "syntax.h"
++#ifdef AAC_FB
++#include "aac_fb.h"
++#endif
+ 
+ 
+ /* Returns the sample rate index based on the samplerate */
+@@ -185,7 +188,11 @@
+ #if 0 // defined(_WIN32) && !defined(_WIN32_WCE)
+     return _aligned_malloc(size, 16);
+ #else   // #ifdef 0
++#ifdef AAC_FB
++    return aac_fb_alloc(size);
++#else
+     return malloc(size);
++#endif
+ #endif  // #ifdef 0
+ }
+ 
+@@ -195,7 +202,11 @@
+ #if 0 // defined(_WIN32) && !defined(_WIN32_WCE)
+     _aligned_free(b);
+ #else
++#ifdef AAC_FB
++    aac_fb_free(b);
++#else
+     free(b);
++#endif
+ }
+ #endif
+ 
+--- a/libfaad/common.h
++++ b/libfaad/common.h
+@@ -61,6 +61,10 @@
+ #endif
+ 
+ /* COMPILE TIME DEFINITIONS */
++
++/* Use aac_fb.h and aac_spectrum.h (float, AAC-LC with 1024 samples and AAC-ELD with 480) for the filterbank, the 16 bit
++ * output, mid/side stereo, the Huffman decoding of the spectrum and its dequantisation, instead of the code here */
++#define AAC_FB
+ 
+ /* use double precision */
+ /* #define USE_DOUBLE_PRECISION */
+--- a/libfaad/decoder.c
++++ b/libfaad/decoder.c
+@@ -40,6 +40,10 @@
+ #include "error.h"
+ #include "output.h"
+ #include "filtbank.h"
++#ifdef AAC_FB
++#include "aac_spectrum.h"
++#include "specrec.h"
++#endif
+ #include "drc.h"
+ #ifdef SBR_DEC
+ #include "sbr_dec.h"
+@@ -451,11 +455,18 @@
+         return rc;
+     }
+     hDecoder->channelConfiguration = mp4ASC.channelsConfiguration;
++#ifdef AAC_FB
++    hDecoder->spectrum = spectrum_init();
++    if (hDecoder->spectrum == NULL)
++        return -1;
++#endif
+ #ifdef ELD_DEC
+     if (hDecoder->object_type == ELD)
+     {
+         hDecoder->frameLength = ELD_FRAME;
+         hDecoder->fb = filter_bank_init_eld();
++        if (hDecoder->fb == NULL)
++            return -1;
+         return 0;
+     }
+ #endif
+@@ -473,6 +484,8 @@
+     else
+ #endif
+         hDecoder->fb = filter_bank_init(hDecoder->frameLength);
++    if (hDecoder->fb == NULL)
++        return -1;
+ 
+ #ifdef LD_DEC
+     if (hDecoder->object_type == LD)
+@@ -568,6 +581,9 @@
+     drc_end(hDecoder->drc);
+ 
+     if (hDecoder->sample_buffer) faad_free(hDecoder->sample_buffer);
++#ifdef AAC_FB
++    aac_spectrum_close(hDecoder->spectrum);
++#endif
+ 
+ #ifdef SBR_DEC
+     for (i = 0; i < MAX_SYNTAX_ELEMENTS; i++)
+@@ -1231,7 +1247,11 @@
+     {
+         if (hDecoder->fb_intermed[i] != NULL)
+         {
++#ifdef AAC_FB
++            aac_fb_forget(hDecoder->fb_intermed[i], hDecoder->object_type == ELD);
++#else
+             memset(hDecoder->fb_intermed[i], 0, hDecoder->frameLength*sizeof(real_t));
++#endif
+         }
+     }
+ #ifdef SBR_DEC
+--- a/libfaad/filtbank.c
++++ b/libfaad/filtbank.c
+@@ -48,6 +48,41 @@
+ #endif
+ 
+ 
++#ifdef AAC_FB
++/* Our filterbank (aac_fb.c, aac_fb_sh4.S) instead of this file's, mdct.c's and cfft.c's. */
++fb_info *filter_bank_init(uint16_t frame_len)
++{
++    static const real_t *const long_window[2] = {sine_long_1024, kbd_long_1024};
++    static const real_t *const short_window[2] = {sine_short_128, kbd_short_128};
++    (void)frame_len; /* 1024: no ALLOW_SMALL_FRAMELENGTH */
++    return (fb_info*)aac_fb_open_lc(long_window, short_window);
++}
++
++fb_info *filter_bank_init_eld(void)
++{
++    return (fb_info*)aac_fb_open_eld(eld_window_480);
++}
++
++void filter_bank_end(fb_info *fb)
++{
++    aac_fb_close((struct aac_fb*)fb);
++}
++
++void ifilter_bank_eld(fb_info *fb, real_t *freq_in, real_t *time_out, real_t *saved)
++{
++    aac_fb_eld((struct aac_fb*)fb, freq_in, time_out, saved);
++}
++
++void ifilter_bank(fb_info *fb, uint8_t window_sequence, uint8_t window_shape,
++                  uint8_t window_shape_prev, real_t *freq_in,
++                  real_t *time_out, real_t *overlap,
++                  uint8_t object_type, uint16_t frame_len)
++{
++    (void)object_type;
++    (void)frame_len;
++    aac_fb_lc((struct aac_fb*)fb, window_sequence, window_shape, window_shape_prev, freq_in, time_out, overlap);
++}
++#else
+ fb_info *filter_bank_init(uint16_t frame_len)
+ {
+     uint16_t nshort = frame_len/8;
+@@ -466,3 +501,4 @@
+     }
+ }
+ #endif
++#endif /* AAC_FB */
+--- a/libfaad/filtbank.h
++++ b/libfaad/filtbank.h
+@@ -38,6 +38,16 @@
+ 
+ fb_info *filter_bank_init(uint16_t frame_len);
+ void filter_bank_end(fb_info *fb);
++
++#ifdef AAC_FB
++#include "aac_fb.h"
++/* samples a channel's fb_intermed holds, and a local array for coefficients, aligned and with room around it */
++#define FB_OVERLAP(h) ((h)->object_type == ELD ? AAC_FB_ELD_HISTORY : AAC_FB_LC_HISTORY)
++#define SPEC_ARRAY(name) real_t name##_mem[1024 + 24], *const name = (real_t*)(((uintptr_t)name##_mem + AAC_FB_ROOM + 31) & ~(uintptr_t)31)
++#else
++#define SPEC_ARRAY(name) ALIGN real_t name[1024]
++#endif
++
+ #ifdef ELD_DEC
+ fb_info *filter_bank_init_eld(void);
+ void ifilter_bank_eld(fb_info *fb, real_t *freq_in, real_t *time_out, real_t *saved);
+--- a/libfaad/huffman.c
++++ b/libfaad/huffman.c
+@@ -592,3 +592,24 @@
+ 
+ #endif
+ 
++#ifdef AAC_FB
++/* For aac_spectrum_open(): one codeword, without sign bits or escape. */
++int huffman_code(int cb, uint32_t window, int16_t value[4])
++{
++    const uint8_t b[8] = {(uint8_t)(window >> 24), (uint8_t)(window >> 16), (uint8_t)(window >> 8), (uint8_t)window};
++    bitfile ld;
++
++    faad_initbits(&ld, b, sizeof(b));
++    if (cb == 12)
++        value[0] = huffman_scale_factor(&ld);
++    else if (cb == 3)
++        huffman_binary_quad(3, &ld, value);
++    else if (cb < 5)
++        huffman_2step_quad((uint8_t)cb, &ld, value);
++    else if (cb == 5 || cb == 7 || cb == 9)
++        huffman_binary_pair((uint8_t)cb, &ld, value);
++    else
++        huffman_2step_pair((uint8_t)cb, &ld, value);
++    return (int)faad_get_processed_bits(&ld);
++}
++#endif
+--- a/libfaad/huffman.h
++++ b/libfaad/huffman.h
+@@ -36,6 +36,9 @@
+ #endif
+ 
+ int8_t huffman_scale_factor(bitfile *ld);
++#ifdef AAC_FB
++int huffman_code(int cb, uint32_t window, int16_t value[4]);
++#endif
+ uint8_t huffman_spectral_data(uint8_t cb, bitfile *ld, int16_t *sp);
+ #ifdef ERROR_RESILIENCE
+ int8_t huffman_spectral_data_2(uint8_t cb, bits_t *ld, int16_t *sp);
+--- a/libfaad/mdct.c
++++ b/libfaad/mdct.c
+@@ -44,6 +44,7 @@
+  *
+  */
+ 
++#ifndef AAC_FB /* aac_fb.c has its own */
+ #include "common.h"
+ #include "structs.h"
+ 
+@@ -302,3 +303,4 @@
+     }
+ }
+ #endif
++#endif
+--- a/libfaad/ms.c
++++ b/libfaad/ms.c
+@@ -36,6 +36,42 @@
+ #include "is.h"
+ #include "pns.h"
+ 
++#ifdef AAC_FB
++#include "aac_fb.h"
++
++void ms_decode(ic_stream *ics, ic_stream *icsr, real_t *l_spec, real_t *r_spec,
++               uint16_t frame_len)
++{
++    const uint16_t nshort = frame_len/8;
++    uint8_t g, b, sfb;
++    uint16_t group = 0;
++
++    if (ics->ms_mask_present == 0)
++        return;
++    for (g = 0; g < ics->num_window_groups; g++)
++    {
++        for (b = 0; b < ics->window_group_length[g]; b++, group++)
++        {
++            uint16_t from = 0, to = 0; /* bands next to each other go in one */
++
++            for (sfb = 0; sfb <= ics->max_sfb; sfb++)
++            {
++                if (sfb < ics->max_sfb && (ics->ms_mask_present == 2 || ics->ms_used[g][sfb]) &&
++                    !is_intensity(icsr, g, sfb) && !is_noise(ics, g, sfb))
++                {
++                    if (from == to)
++                        from = ics->swb_offset[sfb];
++                    to = min(ics->swb_offset[sfb+1], ics->swb_offset_max);
++                } else {
++                    if (from < to)
++                        aac_mid_side(&l_spec[group*nshort + from], &r_spec[group*nshort + from], to - from);
++                    from = to = 0;
++                }
++            }
++        }
++    }
++}
++#else
+ void ms_decode(ic_stream *ics, ic_stream *icsr, real_t *l_spec, real_t *r_spec,
+                uint16_t frame_len)
+ {
+@@ -58,7 +94,7 @@
+                        for a particular scalefactor band, no M/S stereo decoding
+                        is carried out.
+                      */
+-                    if ((ics->ms_used[g][sfb] || ics->ms_mask_present == 2) &&
++                    if ((ics->ms_mask_present == 2 || ics->ms_used[g][sfb]) &&
+                         !is_intensity(icsr, g, sfb) && !is_noise(ics, g, sfb))
+                     {
+                         for (i = ics->swb_offset[sfb]; i < min(ics->swb_offset[sfb+1], ics->swb_offset_max); i++)
+@@ -75,3 +111,4 @@
+         }
+     }
+ }
++#endif
+--- a/libfaad/output.c
++++ b/libfaad/output.c
+@@ -32,6 +32,9 @@
+ #include "structs.h"
+ 
+ #include "output.h"
++#ifdef AAC_FB
++#include "aac_fb.h"
++#endif
+ 
+ #ifndef FIXED_POINT
+ 
+@@ -412,6 +415,14 @@
+     switch (format)
+     {
+     case FAAD_FMT_16BIT:
++#ifdef AAC_FB
++        if (channels <= 2 && !hDecoder->downMatrix && !hDecoder->upMatrix)
++        {
++            aac_pcm16(short_sample_buffer, input[hDecoder->internal_channel[0]],
++                channels == 2 ? input[hDecoder->internal_channel[1]] : NULL, frame_len);
++            break;
++        }
++#endif
+         to_PCM_16bit(hDecoder, input, channels, frame_len, &short_sample_buffer);
+         break;
+     case FAAD_FMT_24BIT:
+--- a/libfaad/specrec.c
++++ b/libfaad/specrec.c
+@@ -43,6 +43,10 @@
+ #include "filtbank.h"
+ #include "syntax.h"
+ #include "iq_table.h"
++#ifdef AAC_FB
++#include "aac_spectrum.h"
++#include "huffman.h"
++#endif
+ #include "ms.h"
+ #include "is.h"
+ #include "pns.h"
+@@ -57,7 +61,9 @@
+ 
+ 
+ /* samples a channel's fb_intermed holds: ELD's filterbank needs the last three units */
+-#ifdef ELD_DEC
++#if defined(AAC_FB)
++/* filtbank.h */
++#elif defined(ELD_DEC)
+ #define FB_OVERLAP(h) ((h)->object_type == ELD ? 3 * ELD_FRAME : (h)->frameLength)
+ #else
+ #define FB_OVERLAP(h) ((h)->frameLength)
+@@ -342,7 +348,7 @@
+                 ics->sect_sfb_offset[0][i] = ics->swb_offset[i] = swb_offset_480_window[sf_index][i];
+             ics->sect_sfb_offset[0][i] = ics->swb_offset[i] = ELD_FRAME;
+             ics->swb_offset_max = ELD_FRAME;
+-            return 0;
++            break;
+         }
+ #endif
+ #ifdef LD_DEC
+@@ -405,7 +411,7 @@
+         if (ics->num_swb > 0 && ics->swb_offset[ics->num_swb] < ics->swb_offset[ics->num_swb-1]) {
+             return 32;
+         }
+-        return 0;
++        break;
+     case EIGHT_SHORT_SEQUENCE:
+         ics->num_windows = 8;
+         ics->num_window_groups = 1;
+@@ -454,87 +460,20 @@
+             }
+             ics->sect_sfb_offset[g][sect_sfb] = offset;
+         }
+-        return 0;
++        break;
+     default:
+         return 32;
+     }
++
++    for (g = 0; g < ics->num_window_groups; g++)
++    {
++        memset(ics->sfb_cb[g], 0, sizeof(ics->sfb_cb[g]));
++        memset(ics->scale_factors[g], 0, sizeof(ics->scale_factors[g]));
++    }
++    return 0;
+ }
+ 
+-/* iquant() * output = sign(input)*abs(input)^(4/3) */
+-static INLINE real_t iquant(int16_t q, const real_t *tab, uint8_t *error)
+-{
+-#ifdef FIXED_POINT
+-/* For FIXED_POINT the iq_table is prescaled by 3 bits (iq_table[]/8) */
+-/* BIG_IQ_TABLE allows you to use the full 8192 value table, if this is not
+- * defined a 1026 value table and interpolation will be used
+- */
+-#ifndef BIG_IQ_TABLE
+-    static const real_t errcorr[] = {
+-        REAL_CONST(0), REAL_CONST(1.0/8.0), REAL_CONST(2.0/8.0), REAL_CONST(3.0/8.0),
+-        REAL_CONST(4.0/8.0),  REAL_CONST(5.0/8.0), REAL_CONST(6.0/8.0), REAL_CONST(7.0/8.0),
+-        REAL_CONST(0)
+-    };
+-    real_t x1, x2;
+-#endif
+-    int16_t sgn = 1;
+-    /* compute the magnitude in int: -q is evaluated as int and so does not
+-       wrap for q == -32768 the way an int16_t negation would, which keeps the
+-       comparison against IQ_TABLE_SIZE in range like the floating-point path */
+-    int aq = q;
+-
+-    if (aq < 0)
+-    {
+-        aq = -aq;
+-        sgn = -1;
+-    }
+-
+-    if (aq < IQ_TABLE_SIZE)
+-    {
+-//#define IQUANT_PRINT
+-#ifdef IQUANT_PRINT
+-        //printf("0x%.8X\n", sgn * tab[aq]);
+-        printf("%d\n", sgn * tab[aq]);
+-#endif
+-        return sgn * tab[aq];
+-    }
+-
+-#ifndef BIG_IQ_TABLE
+-    if (aq >= 8192)
+-    {
+-        *error = 17;
+-        return 0;
+-    }
+-
+-    /* linear interpolation */
+-    x1 = tab[aq>>3];
+-    x2 = tab[(aq>>3) + 1];
+-    return sgn * 16 * (MUL_R(errcorr[aq&7],(x2-x1)) + x1);
+-#else
+-    *error = 17;
+-    return 0;
+-#endif
+-
+-#else
+-    if (q < 0)
+-    {
+-        /* tab contains a value for all possible q [0,8192] */
+-        if (-q < IQ_TABLE_SIZE)
+-            return -tab[-q];
+-
+-        *error = 17;
+-        return 0;
+-    } else {
+-        /* tab contains a value for all possible q [0,8192] */
+-        if (q < IQ_TABLE_SIZE)
+-            return tab[q];
+-
+-        *error = 17;
+-        return 0;
+-    }
+-#endif
+-}
+-
+-#ifndef FIXED_POINT
++#if !defined(FIXED_POINT) && !defined(AAC_FB)
+ ALIGN static const real_t pow2sf_tab[] = {
+     2.9802322387695313E-008, 5.9604644775390625E-008, 1.1920928955078125E-007,
+     2.384185791015625E-007, 4.76837158203125E-007, 9.5367431640625E-007,
+@@ -559,6 +498,126 @@
+     68719476736.0, 137438953472.0, 274877906944.0
+ };
+ #endif
++
++#ifdef AAC_FB
++/* Dequantisation by aac_spectrum.c. Bands without coefficients, or with another channel's or noise to come, are zero.
++ * Not inline: its callers have 8 KB of arrays on the stack, which makes gcc 3.3's every access to a local a long one. */
++static uint8_t quant_to_spec(NeAACDecStruct *hDecoder,
++                             ic_stream *ics, int16_t *quant_data,
++                             real_t *spec_data, uint16_t frame_len) __attribute__((noinline));
++static uint8_t quant_to_spec(NeAACDecStruct *hDecoder,
++                             ic_stream *ics, int16_t *quant_data,
++                             real_t *spec_data, uint16_t frame_len)
++{
++    const struct aac_spectrum *const spectrum = hDecoder->spectrum;
++    const int win_inc = ics->swb_offset[ics->num_swb], pulses = ics->pulse_data_present;
++    const int16_t *q = quant_data;
++    uint8_t g, error = 0;
++
++    if (ics->num_swb == 0)
++        memset(spec_data, 0, frame_len * sizeof(real_t));
++
++    for (g = 0; g < ics->num_window_groups; g++)
++    {
++        const uint8_t *book = ics->sfb_cb[g];
++        const int16_t *factor = ics->scale_factors[g]; /* 0 to 255 for a book with coefficients */
++        const uint16_t *offset = ics->swb_offset;
++        const int windows = ics->window_group_length[g];
++        int sfb, win;
++
++        for (sfb = ics->num_swb; sfb > 0; sfb--, offset++)
++        {
++            const int width = offset[1] - offset[0], cb = *book++, sf = *factor++;
++            real_t *spec = spec_data + offset[0];
++
++            for (win = windows; win > 0; win--, q += width, spec += win_inc)
++            {
++                if (cb >= NOISE_HCB || (cb == ZERO_HCB && !pulses)) /* pulses are added in any other band */
++                    memset(spec, 0, width * sizeof(real_t));
++                else if (aac_dequantise(spectrum, spec, q, sf & 255, width, cb == ESC_HCB || pulses))
++                    error = 17;
++            }
++        }
++        spec_data += windows*win_inc;
++    }
++
++    return error;
++}
++#else
++/* iquant() * output = sign(input)*abs(input)^(4/3) */
++static INLINE real_t iquant(int16_t q, const real_t *tab, uint8_t *error)
++{
++#ifdef FIXED_POINT
++/* For FIXED_POINT the iq_table is prescaled by 3 bits (iq_table[]/8) */
++/* BIG_IQ_TABLE allows you to use the full 8192 value table, if this is not
++ * defined a 1026 value table and interpolation will be used
++ */
++#ifndef BIG_IQ_TABLE
++    static const real_t errcorr[] = {
++        REAL_CONST(0), REAL_CONST(1.0/8.0), REAL_CONST(2.0/8.0), REAL_CONST(3.0/8.0),
++        REAL_CONST(4.0/8.0),  REAL_CONST(5.0/8.0), REAL_CONST(6.0/8.0), REAL_CONST(7.0/8.0),
++        REAL_CONST(0)
++    };
++    real_t x1, x2;
++#endif
++    int16_t sgn = 1;
++    /* compute the magnitude in int: -q is evaluated as int and so does not
++       wrap for q == -32768 the way an int16_t negation would, which keeps the
++       comparison against IQ_TABLE_SIZE in range like the floating-point path */
++    int aq = q;
++
++    if (aq < 0)
++    {
++        aq = -aq;
++        sgn = -1;
++    }
++
++    if (aq < IQ_TABLE_SIZE)
++    {
++//#define IQUANT_PRINT
++#ifdef IQUANT_PRINT
++        //printf("0x%.8X\n", sgn * tab[aq]);
++        printf("%d\n", sgn * tab[aq]);
++#endif
++        return sgn * tab[aq];
++    }
++
++#ifndef BIG_IQ_TABLE
++    if (aq >= 8192)
++    {
++        *error = 17;
++        return 0;
++    }
++
++    /* linear interpolation */
++    x1 = tab[aq>>3];
++    x2 = tab[(aq>>3) + 1];
++    return sgn * 16 * (MUL_R(errcorr[aq&7],(x2-x1)) + x1);
++#else
++    *error = 17;
++    return 0;
++#endif
++
++#else
++    if (q < 0)
++    {
++        /* tab contains a value for all possible q [0,8192] */
++        if (-q < IQ_TABLE_SIZE)
++            return -tab[-q];
++
++        *error = 17;
++        return 0;
++    } else {
++        /* tab contains a value for all possible q [0,8192] */
++        if (q < IQ_TABLE_SIZE)
++            return tab[q];
++
++        *error = 17;
++        return 0;
++    }
++#endif
++}
++
+ 
+ /* quant_to_spec: perform dequantisation and scaling
+  * and in case of short block it also does the deinterleaving
+@@ -737,6 +796,7 @@
+ 
+     return error;
+ }
++#endif
+ 
+ static uint8_t allocate_single_channel(NeAACDecStruct *hDecoder, uint8_t channel,
+                                        uint8_t output_channels)
+@@ -959,7 +1019,7 @@
+ {
+     uint8_t retval;
+     uint8_t output_channels;
+-    ALIGN real_t spec_coef[1024];
++    SPEC_ARRAY(spec_coef);
+ 
+ #ifdef PROFILE
+     int64_t count = faad_get_ts();
+@@ -1197,8 +1257,8 @@
+                                  element *cpe, int16_t *spec_data1, int16_t *spec_data2)
+ {
+     uint8_t retval;
+-    ALIGN real_t spec_coef1[1024];
+-    ALIGN real_t spec_coef2[1024];
++    SPEC_ARRAY(spec_coef1);
++    SPEC_ARRAY(spec_coef2);
+ 
+ #ifdef PROFILE
+     int64_t count = faad_get_ts();
+@@ -1446,3 +1506,10 @@
+ 
+     return 0;
+ }
++
++#ifdef AAC_FB
++struct aac_spectrum *spectrum_init(void)
++{
++    return aac_spectrum_open(huffman_code, iq_table);
++}
++#endif
+--- a/libfaad/specrec.h
++++ b/libfaad/specrec.h
+@@ -37,6 +37,9 @@
+ 
+ #include "syntax.h"
+ 
++#ifdef AAC_FB
++struct aac_spectrum *spectrum_init(void);
++#endif
+ uint8_t window_grouping_info(NeAACDecStruct *hDecoder, ic_stream *ics);
+ uint8_t reconstruct_channel_pair(NeAACDecStruct *hDecoder, ic_stream *ics1, ic_stream *ics2,
+                                  element *cpe, int16_t *spec_data1, int16_t *spec_data2);
+--- a/libfaad/structs.h
++++ b/libfaad/structs.h
+@@ -252,20 +252,13 @@
+     uint8_t window_group_length[8];
+     uint8_t window_shape;
+     uint8_t scale_factor_grouping;
+-    uint16_t sect_sfb_offset[8][15*8];
+     uint16_t swb_offset[52];
+     uint16_t swb_offset_max;
+ 
+-    uint8_t sect_cb[8][15*8];
+-    uint16_t sect_start[8][15*8];
+-    uint16_t sect_end[8][15*8];
+-    uint8_t sfb_cb[8][8*15];
+     uint8_t num_sec[8]; /* number of sections in a group */
+ 
+-    int16_t scale_factors[8][51]; /* [0..255], except for noise and intensity */
+ 
+     uint8_t ms_mask_present;
+-    uint8_t ms_used[MAX_WINDOW_GROUPS][MAX_SFB];
+ 
+     uint8_t noise_used;
+     uint8_t is_used;
+@@ -276,7 +269,6 @@
+     uint8_t predictor_data_present;
+ 
+     pulse_info pul;
+-    tns_info tns;
+ #ifdef MAIN_DEC
+     pred_info pred;
+ #endif
+@@ -301,6 +293,18 @@
+     uint16_t dpcm_noise_last_position;
+     uint8_t rev_global_gain;
+ #endif
++
++    /* From here on nothing is set before a unit is read, to save the time (this is 9 KB):
++     * the rows of the unit's window groups, cleared by window_grouping_info(), */
++    uint8_t sfb_cb[8][8*15];
++    int16_t scale_factors[8][51]; /* [0..255], except for noise and intensity */
++    /* and what is always written before it is read. */
++    uint16_t sect_sfb_offset[8][15*8];
++    uint8_t sect_cb[8][15*8];
++    uint16_t sect_start[8][15*8];
++    uint16_t sect_end[8][15*8];
++    uint8_t ms_used[MAX_WINDOW_GROUPS][MAX_SFB];
++    tns_info tns;
+ } ic_stream; /* individual channel stream */
+ 
+ typedef struct
+@@ -314,6 +318,15 @@
+     ic_stream ics1;
+     ic_stream ics2;
+ } element; /* syntax element (SCE, CPE, LFE) */
++
++/* A new element; before window_grouping_info() and section_data() only this much of an ic_stream counts. */
++#define ICS_HEAD offsetof(ic_stream, sfb_cb)
++static INLINE void element_init(element *e)
++{
++    memset(e, 0, offsetof(element, ics1));
++    memset(&e->ics1, 0, ICS_HEAD);
++    memset(&e->ics2, 0, ICS_HEAD);
++}
+ 
+ #define MAX_ASC_BYTES 64
+ typedef struct {
+@@ -385,6 +398,9 @@
+     fb_info *fb;
+     drc_info *drc;
+ 
++#ifdef AAC_FB
++    struct aac_spectrum *spectrum;
++#endif
+     real_t *time_out[MAX_CHANNELS];
+     real_t *fb_intermed[MAX_CHANNELS];
+ 
+--- a/libfaad/syntax.c
++++ b/libfaad/syntax.c
+@@ -34,6 +34,9 @@
+ 
+ #include "common.h"
+ #include "structs.h"
++#ifdef AAC_FB
++#include "aac_spectrum.h"
++#endif
+ 
+ #include <stdlib.h>
+ #include <stdio.h>
+@@ -665,9 +668,12 @@
+                                           uint8_t channel, uint8_t *tag)
+ {
+     uint8_t retval = 0;
+-    element sce = {0};
++    element sce;
+     ic_stream *ics = &(sce.ics1);
+-    ALIGN int16_t spec_data[1024] = {0};
++    int16_t spec_data[1024] __attribute__((aligned(4))); /* aac_spectrum.c writes two at a time */
++
++    element_init(&sce);
++    memset(spec_data, 0, hDecoder->frameLength*sizeof(int16_t));
+ 
+ #ifdef ELD_DEC
+     if (hDecoder->object_type != ELD)
+@@ -711,15 +717,34 @@
+ }
+ 
+ /* Table 4.4.5 */
++/* What ics_info() and the mid/side flags have set. */
++static void ics_copy(ic_stream *to, const ic_stream *from)
++{
++    uint8_t g;
++    memcpy(to, from, ICS_HEAD);
++    for (g = 0; g < from->num_window_groups; g++)
++    {
++        memset(to->sfb_cb[g], 0, sizeof(to->sfb_cb[g]));
++        memset(to->scale_factors[g], 0, sizeof(to->scale_factors[g]));
++        memcpy(to->sect_sfb_offset[g], from->sect_sfb_offset[g], (from->num_swb + 1)*sizeof(uint16_t));
++        if (from->ms_mask_present == 1)
++            memcpy(to->ms_used[g], from->ms_used[g], from->max_sfb);
++    }
++}
++
+ static uint8_t channel_pair_element(NeAACDecStruct *hDecoder, bitfile *ld,
+                                     uint8_t channels, uint8_t *tag)
+ {
+-    ALIGN int16_t spec_data1[1024] = {0};
+-    ALIGN int16_t spec_data2[1024] = {0};
+-    element cpe = {0};
++    int16_t spec_data1[1024] __attribute__((aligned(4))); /* aac_spectrum.c writes two at a time */
++    int16_t spec_data2[1024] __attribute__((aligned(4)));
++    element cpe;
+     ic_stream *ics1 = &(cpe.ics1);
+     ic_stream *ics2 = &(cpe.ics2);
+     uint8_t result;
++
++    element_init(&cpe);
++    memset(spec_data1, 0, hDecoder->frameLength*sizeof(int16_t));
++    memset(spec_data2, 0, hDecoder->frameLength*sizeof(int16_t));
+ 
+     cpe.channel        = channels;
+     cpe.paired_channel = channels+1;
+@@ -783,9 +808,11 @@
+         }
+ #endif
+ 
+-        memcpy(ics2, ics1, sizeof(ic_stream));
++        ics_copy(ics2, ics1);
+     } else {
+         ics1->ms_mask_present = 0;
++        /* the first channel's groups are looked up in the second one, which may have fewer */
++        memset(ics2->sfb_cb, 0, sizeof(ics2->sfb_cb));
+     }
+ 
+     if ((result = individual_channel_stream(hDecoder, &cpe, ld, ics1,
+@@ -1938,7 +1965,20 @@
+  * see subclause 4.6.2 and 4.6.3). The first active scalefactor is
+  * differentially coded relative to the global gain.
+  */
+-static uint8_t decode_scale_factors(ic_stream *ics, bitfile *ld)
++#ifdef AAC_FB
++static INLINE int16_t scale_factor_code(const NeAACDecStruct *hDecoder, bitfile *ld)
++{
++    const uint16_t code = aac_spectrum_factor_codes(hDecoder->spectrum)[faad_showbits(ld, 8)];
++    if (code == 0)
++        return huffman_scale_factor(ld);
++    faad_flushbits(ld, code >> 8);
++    return code & 0xFF;
++}
++#else
++#define scale_factor_code(hDecoder, ld) huffman_scale_factor(ld)
++#endif
++
++static uint8_t decode_scale_factors(NeAACDecStruct *hDecoder, ic_stream *ics, bitfile *ld)
+ {
+     uint8_t g, sfb;
+     int16_t t;
+@@ -1975,7 +2015,7 @@
+             case INTENSITY_HCB2:
+ 
+                 /* decode intensity position */
+-                t = huffman_scale_factor(ld);
++                t = scale_factor_code(hDecoder, ld);
+                 is_position += (t - 60);
+                 ics->scale_factors[g][sfb] = is_position;
+ #ifdef SF_PRINT
+@@ -1993,7 +2033,7 @@
+                     t = (int16_t)faad_getbits(ld, 9
+                         DEBUGVAR(1,73,"scale_factor_data(): first noise")) - 256;
+                 } else {
+-                    t = huffman_scale_factor(ld);
++                    t = scale_factor_code(hDecoder, ld);
+                     t -= 60;
+                 }
+                 noise_energy += t;
+@@ -2014,7 +2054,7 @@
+                 ics->scale_factors[g][sfb] = 0;
+ 
+                 /* decode scale factor */
+-                t = huffman_scale_factor(ld);
++                t = scale_factor_code(hDecoder, ld);
+                 scale_factor += (t - 60);
+                 if (scale_factor < 0 || scale_factor > 255)
+                     return 4;
+@@ -2043,7 +2083,7 @@
+     if (!hDecoder->aacScalefactorDataResilienceFlag)
+     {
+ #endif
+-        ret = decode_scale_factors(ics, ld);
++        ret = decode_scale_factors(hDecoder, ics, ld);
+ #ifdef ERROR_RESILIENCE
+     } else {
+         /* In ER AAC the parameters for RVLC are seperated from the actual
+@@ -2200,6 +2240,47 @@
+ #endif
+ 
+ /* Table 4.4.29 */
++#ifdef AAC_FB
++/* The codewords by aac_spectrum.c, which reads the bits itself; those it leaves by huffman_spectral_data(). */
++static uint8_t spectral_data(NeAACDecStruct *hDecoder, ic_stream *ics, bitfile *ld,
++                             int16_t *spectral_data)
++{
++    uint8_t g, i, groups = 0;
++    const uint16_t nshort = hDecoder->frameLength/8;
++    struct aac_bits bits;
++
++    aac_bits_at(&bits, ld->buffer, ld->buffer_size, faad_get_processed_bits(ld));
++    for (g = 0; g < ics->num_window_groups; g++)
++    {
++        int16_t *out = spectral_data + groups*nshort;
++
++        for (i = 0; i < ics->num_sec[g]; i++)
++        {
++            const uint8_t cb = ics->sect_cb[g][i];
++            const int count = ics->sect_sfb_offset[g][ics->sect_end[g][i]] - ics->sect_sfb_offset[g][ics->sect_start[g][i]];
++            int left = count;
++
++            out += count;
++            if (cb == ZERO_HCB || cb >= NOISE_HCB)
++                continue;
++            while ((left = aac_spectrum_codes(hDecoder->spectrum, &bits, cb, out - left, left)) > 0)
++            {
++                uint8_t result;
++                faad_resetbits(ld, aac_bits_position(&bits));
++                if ((result = huffman_spectral_data(cb, ld, out - left)) > 0)
++                    return result;
++                left -= cb >= FIRST_PAIR_HCB ? 2 : 4;
++                aac_bits_at(&bits, ld->buffer, ld->buffer_size, faad_get_processed_bits(ld));
++                if (left == 0)
++                    break;
++            }
++        }
++        groups += ics->window_group_length[g];
++    }
++    faad_resetbits(ld, aac_bits_position(&bits));
++    return 0;
++}
++#else
+ static uint8_t spectral_data(NeAACDecStruct *hDecoder, ic_stream *ics, bitfile *ld,
+                              int16_t *spectral_data)
+ {
+@@ -2281,6 +2362,7 @@
+ 
+     return 0;
+ }
++#endif
+ 
+ #ifndef DRM
+ /* Table 4.4.30 */

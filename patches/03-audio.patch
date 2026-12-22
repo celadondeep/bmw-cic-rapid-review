@@ -1,0 +1,33 @@
+diff --git a/cpl/src/cic/audio_dra300.c b/cpl/src/cic/audio_dra300.c
+index c610207..a4393d9 100644
+--- a/cpl/src/cic/audio_dra300.c
++++ b/cpl/src/cic/audio_dra300.c
+@@ -311,11 +311,23 @@ void dra_out_push_be(struct dra_out *d, const uint8_t *be, size_t frames, int ch
+         frames = FIFO_FRAMES;           /* (the caller's packets are far smaller) */
+     media_codec(d, 0, 0);
+     fifo_room(d, (uint32_t)frames);
+-    for (i = 0; i < frames; i++) {
+-        const uint8_t *l = be + (size_t)channels * 2 * i, *r = channels == 2 ? l + 2 : l;
+-        int16_t *o = d->fifo + 2 * ((d->f_w + (uint32_t)i) & (FIFO_FRAMES - 1));
+-        o[0] = (int16_t)(uint16_t)(l[0] << 8 | l[1]);
+-        o[1] = (int16_t)(uint16_t)(r[0] << 8 | r[1]);
++    /* At most two contiguous spans. Keep wrap handling and channel selection
++     * out of the sample loop. Input bytes may be unaligned on SH-4. */
++    size_t pos = d->f_w & (FIFO_FRAMES - 1), left = frames;
++    while (left) {
++        size_t span = FIFO_FRAMES - pos;
++        int16_t *dst = d->fifo + 2 * pos;
++        if (span > left)
++            span = left;
++        if (channels == 2) {
++            for (i = 0; i < 2 * span; i++, be += 2)
++                dst[i] = (int16_t)(uint16_t)(be[0] << 8 | be[1]);
++        } else {
++            for (i = 0; i < span; i++, be += 2)
++                dst[2 * i] = dst[2 * i + 1] = (int16_t)(uint16_t)(be[0] << 8 | be[1]);
++        }
++        left -= span;
++        pos = 0;
+     }
+     d->f_w += (uint32_t)frames;
+     d->pushed += frames;

@@ -1,0 +1,23 @@
+ok   /tmp/qnx-test/hello
+ok   /tmp/qnx-test/libtest.so
+ok   /tmp/qnx-test/libcxx.so
+ok   division helpers (-O2)
+ok   division helpers (-Os)
+hello from GCC 13.5.0
+ok   program constructor
+ok   divide
+ok   64-bit divide
+ok   varargs double and 64-bit
+ok   double arithmetic
+ok   malloc
+ok   errno
+ok   pthread_create
+ok   pthread_join
+ok   dlopen
+ok   dlsym
+ok   library constructor
+ok   library relocated data
+ok   library floating point
+ok   library callback
+ok   dlclose runs library destructor
+PASSED: 0 failed

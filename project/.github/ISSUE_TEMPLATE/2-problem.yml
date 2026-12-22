@@ -1,0 +1,91 @@
+name: Problem report
+description: CarPlay, Android Auto or the install menu does not work as it should on a supported CIC.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read the [FAQ](https://github.com/wdijahah/bmw-cic-mmi/blob/main/FAQ.md) first. The fields below follow its section [What do I put in an issue?](https://github.com/wdijahah/bmw-cic-mmi/blob/main/FAQ.md#what-do-i-put-in-an-issue)
+
+        Android Auto here is AAPlugin (`aa/`), which comes from josemalm32's [bmw-cic-androidauto](https://github.com/josemalm32/bmw-cic-androidauto).
+
+        **Never attach `fs0.img`.** It holds your VIN and other private data.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - CarPlay
+        - Android Auto
+        - Install menu
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The release you installed.
+      placeholder: "2026.12.16"
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and year
+      placeholder: E90 325i, 2010
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: HmiMain build and DSP image
+      placeholder: CIC_L6_1009 B1009-500-1019C Build 91, DSP 2356132
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and OS version
+      placeholder: iPhone 17 Pro, iOS 27.2.1
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Wired
+        - Wireless
+        - Both
+  - type: input
+    id: adapter
+    attributes:
+      label: Wi-Fi adapter
+      description: For wireless only.
+      placeholder: TP-Link Archer T2UB Nano
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead. Say whether it happens every time.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        Zip only the files named below and attach the .zip here.
+        CarPlay: the files the [FAQ](https://github.com/wdijahah/bmw-cic-mmi/blob/main/FAQ.md#what-do-i-put-in-an-issue)
+        lists, with logging on.
+        Android Auto ([bmw-cic-androidauto](https://github.com/josemalm32/bmw-cic-androidauto)):
+        `AAINSTALL.TXT` and the `AALOGS/` folder, with Logs ON on the Android Auto page.
+        Install menu: `INSTMENU.TXT` and `INSTALL.TXT`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I read the FAQ.
+          required: true
+        - label: I did not attach `fs0.img`.
+          required: true

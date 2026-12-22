@@ -1,0 +1,61 @@
+diff --git a/cpl/src/cic/video_dsp.c b/cpl/src/cic/video_dsp.c
+index 0245a86..9068893 100644
+--- a/cpl/src/cic/video_dsp.c
++++ b/cpl/src/cic/video_dsp.c
+@@ -383,6 +383,18 @@ static void ask_key_frame(struct video *v)
+     pthread_mutex_unlock(&v->lock);
+ }
+ 
++/* A conversion failure may be the last input before a static screen.
++ * Queue recovery now, using the existing rate-limited poller. No ring
++ * submission was attempted, so leave the ring's own counters alone. */
++static void video_input_dropped(struct video *v)
++{
++    v->dropped++;
++    v->t.dropped++;
++    v->need_idr = 1;
++    if (v->reader_alive)
++        ask_key_frame(v);
++}
++
+ static unsigned us_since(uint64_t *mark)
+ {
+     uint64_t now = dsp_now_us(), d = now - *mark;
+@@ -459,16 +471,14 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
+             src_len = len;
+         } else if (au.out_len > 0) {
+             if (ensure_buf(v, au.out_len) != 0) {
+-                v->dropped++;
+-                v->t.dropped++;
+-                v->need_idr = 1;
++                video_input_dropped(v);
+                 return;
+             }
+             if (dsp_au_filter_length4(data, len, v->buf, v->cap, &au) != 0) {
+                 if (v->malformed++ % 100 == 0)
+                     LOGW(TAG, "access unit of %lu bytes failed length4 filter (%lu so far): dropped",
+                          (unsigned long)len, v->malformed);
+-                v->need_idr = 1;
++                video_input_dropped(v);
+                 return;
+             }
+             src = v->buf;
+@@ -476,16 +486,14 @@ static void video_frame_submit(struct video *v, const uint8_t *data, size_t len,
+         }
+     } else {
+         if (ensure_buf(v, len + len / 3 + 8) != 0) {
+-            v->dropped++;
+-            v->t.dropped++;
+-            v->need_idr = 1;
++            video_input_dropped(v);
+             return;
+         }
+         if (dsp_au_to_length4(data, len, v->buf, v->cap, &au)) {
+             if (v->malformed++ % 100 == 0)
+                 LOGW(TAG, "access unit of %lu bytes is neither Annex B nor length-prefixed "
+                           "(%lu so far): dropped", (unsigned long)len, v->malformed);
+-            v->need_idr = 1;
++            video_input_dropped(v);
+             return;
+         }
+         src = v->buf;

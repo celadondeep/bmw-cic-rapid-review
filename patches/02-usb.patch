@@ -1,0 +1,53 @@
+diff --git a/cpl/src/cic/cpl_paths.h b/cpl/src/cic/cpl_paths.h
+index c282d13..733e6ea 100644
+--- a/cpl/src/cic/cpl_paths.h
++++ b/cpl/src/cic/cpl_paths.h
+@@ -110,7 +110,7 @@
+ #define CPL_AUTO_ARMED_MS                                                      \
+   300 /* and this long after arming: the watch's own reports (within 12 ms) */
+ #define CPL_AUTO_USB_TRIES                                                     \
+-  3 /* failed USB watches while io-usb is up -> "noUSB" until the button */
++  3 /* failed USB watches while io-usb is up -> "noUSB" until button or io-usb restart */
+ #define CPL_AUTO_USB_RETRY_MS 10000
+ #define CPL_AUTO_OK_MS 10000
+ /* The automatic Connect's job has not run on the HMI thread: given up after
+diff --git a/cpl/src/plugin/cpl_hmi.cpp b/cpl/src/plugin/cpl_hmi.cpp
+index 061022f..fbaa6ac 100644
+--- a/cpl/src/plugin/cpl_hmi.cpp
++++ b/cpl/src/plugin/cpl_hmi.cpp
+@@ -2941,7 +2941,7 @@ static void status_line(void* app) {
+ }
+ static volatile int g_ao_off = 0;          /* autostart.off exists (read at arm, kept by the button) */
+ static volatile int g_ao_crash = 0;        /* autostart.run was found at arm */
+-static volatile int g_ao_lib_failed = 0;   /* libcicplay or (io-usb up) its USB watch did not come up */
++static volatile int g_ao_lib_failed = 0;   /* libcicplay itself is unavailable */
+ static volatile int g_ao_usb_tries = 0;    /* failed USB watches in a row while io-usb is up */
+ 
+ /* Passive CPxyNavigation::CGPS_RawData & CPos_Position caches (updated in
+@@ -4878,13 +4878,15 @@ static void hmi_ao_loop(volatile int* quit_flag) {
+             if (!first) clog("[cpl.iousb.up] io-usb up");   /* there at the loop's start: CPPlugin has said it */
+         }
+         first = 0;
+-        if (st == AO_ON && !watching && !g_ao_lib_failed && !g_cp_polling && usb &&
++        /* A failed library load stays latched. Watch failures belong to
++           one io-usb lifetime and are reset above only when it goes away. */
++        if (st == AO_ON && !watching && !g_ao_lib_failed && g_ao_usb_tries < CPL_AUTO_USB_TRIES &&
++            !g_cp_polling && usb &&
+             (!g_ao_usb_tries || (unsigned long)(mono_ms() - tried) >= (unsigned long)CPL_AUTO_USB_RETRY_MS)) {
+             if (!load_lib(0) || !g_cp_watch_start) { g_ao_lib_failed = 1; clog("auto-open: libcicplay not usable"); }
+             else if (g_cp_watch_start() != 0) {
+                 tried = mono_ms();
+                 clog_val("auto-open: io-usb is up but no USB watch, attempt", ++g_ao_usb_tries);
+-                if (g_ao_usb_tries >= CPL_AUTO_USB_TRIES) g_ao_lib_failed = 1;
+             } else {
+                 watching = 1; g_ao_usb_tries = 0; armed = mono_ms();
+                 last = g_cp_arrivals(); pending = g_cp_present(); clog_val("auto-open armed, iPhone present", pending);
+@@ -4897,7 +4899,7 @@ static void hmi_ao_loop(volatile int* quit_flag) {
+         else if (watching && !usb && !g_cp_polling && !g_ao_ahead) { g_cp_watch_stop(); watching = 0; pending = early = 0; clog("auto-open: io-usb gone, disarmed"); }
+         if (st == AO_ON && !watching && !usb) { if (!waiting) { waiting = 1; clog("auto-open: waiting for io-usb"); } }
+         else waiting = 0;
+-        if (st == AO_ON && g_ao_lib_failed) st = AO_NOLIB;
++        if (st == AO_ON && (g_ao_lib_failed || g_ao_usb_tries >= CPL_AUTO_USB_TRIES)) st = AO_NOLIB;
+         else if (st == AO_ON && !watching) st = AO_WAIT;
+         if (st != g_ao_state) { g_ao_state = st; status_line(g_app); }
+         /* Connect posted but not run: while the CIC starts the job can wait longer than the phone takes to connect, so its

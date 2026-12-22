@@ -1,0 +1,243 @@
+CPL-CIC_Plugin
+Copyright (C) 2026 CPL-CIC_Plugin contributors
+
+CPL-CIC_Plugin (CPPlugin.so, libcicplay.so, auxsrc, installer scripts: cpl/)
+and the DM642 DSP c64avc H.264 decoder/shim blobs (com/c64avc/) are licensed
+under the GNU General Public License, version 3 (cpl/LICENSE and
+com/c64avc/LICENSE; LICENSE in the release zip), except for the separately
+licensed third-party components listed below. The GPL covers those two
+directories only: aa/ (AAPlugin) and cpl/src/dsp/ are under PolyForm
+Noncommercial 1.0.0, com/wireless/realtek/ under Realtek's firmware licence.
+
+Third-party components and notices
+==================================
+
+1. AAPlugin (bmw-cic-androidauto)
+---------------------------------
+Required Notice: Copyright (c) 2026 josemalm32 (https://github.com/josemalm32)
+
+CPL/cicaalive and CPL/dspload (source: cpl/src/dsp/) are standalone executables derived from AAPlugin
+(https://github.com/josemalm32/bmw-cic-androidauto) and remain licensed under
+the PolyForm Noncommercial License 1.0.0 (see AAPLUGIN-LICENSE.md,
+https://polyformproject.org/licenses/noncommercial/1.0.0) — NOT the GNU GPL
+v3.0. They are free to use, study, modify, and share for any noncommercial
+purpose; selling them, selling devices or installation services that include
+them, or any other commercial use requires prior written permission from
+josemalm32.
+
+2. mbed TLS 3.6.7
+-----------------
+Statically linked into CPL/libcicplay.so.
+https://github.com/Mbed-TLS/mbedtls
+Dual-licensed under Apache-2.0 OR GPL-2.0-or-later; used here under the GNU
+General Public License v2.0 or later (see LICENSE for GPL-3.0).
+
+3. lwIP 2.2.1
+-------------
+Statically linked into CPL/libcicplay.so.
+https://savannah.nongnu.org/projects/lwip/
+Licensed under the 3-clause BSD License:
+
+  Copyright (c) 2001, 2002 Swedish Institute of Computer Science.
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without modification,
+  are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+  3. The name of the author may not be used to endorse or promote products
+     derived from this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED
+  WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT
+  SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+  EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+  OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+  IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+  OF SUCH DAMAGE.
+
+4. Monocypher 4.0.2
+-------------------
+Compiled into CPL/libcicplay.so.
+https://monocypher.org/
+Dual-licensed under BSD-2-Clause OR CC0-1.0 (used under CC0-1.0).
+
+5. FAAD2 2.11.4
+---------------
+The AAC-LC part of libfaad is compiled into CPL/libcicplay.so, with AAC-ELD
+(480 samples) added by cpl/patches/faad2-2.11.4-aac-eld.patch. The patch's low
+delay window table (libfaad/eld_win.h) and filterbank follow FFmpeg's
+libavcodec/aactab.c and aac/aacdec_dsp_template.c (https://ffmpeg.org/):
+Copyright (c) 2005-2006 Oded Shimon, 2006-2007 Maxim Gavrilov and the FFmpeg
+developers, GNU Lesser General Public License v2.1 or later.
+cpl/patches/faad2-2.11.4-sh4.patch has the filterbank, mid/side stereo, the
+Huffman decoding of the spectrum, its dequantisation and the 16 bit output done
+by our own cpl/src/cic/aac_fb* and aac_spectrum* (with SH-4 assembly).
+https://github.com/FreewareAdvancedAudio/faad2 (from https://github.com/knik0/faad2)
+Copyright (C) 2003-2005 M. Bakker, Nero AG, http://www.nero.com
+Licensed under the GNU General Public License v2.0 or later (used here under
+GPL-3.0, see LICENSE).
+
+Code from FAAD2 is copyright (c) Nero AG, www.nero.com
+
+6. Opus (libopus) 1.5.2
+-----------------------
+Statically linked into CPL/libcicplay.so, with local changes:
+- celt/pitch.h and celt/pitch.c: a restrict qualifier removed for gcc 3.3.5.
+- SH-4 assembly with the same output, used when OPUS_SH4_ASM is defined: new
+  files in celt/sh4/ and silk/sh4/ (same license), called from celt/arch.h,
+  bands.c, celt_decoder.c, celt_encoder.c, entcode.c, kiss_fft.c, mdct.c, vq.c,
+  silk/LPC_analysis_filter.c, decode_core.c, macros.h and src/opus_encoder.c.
+https://opus-codec.org/
+Licensed under the 3-clause BSD License:
+
+  Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic,
+                      Jean-Marc Valin, Timothy B. Terriberry,
+                      CSIRO, Gregory Maxwell, Mark Borgerding,
+                      Erik de Castro Lopo, Mozilla, Amazon
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  - Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+  - Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+  - Neither the name of Internet Society, IETF or IETF Trust, nor the
+  names of specific contributors, may be used to endorse or promote
+  products derived from this software without specific prior written
+  permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+  ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+  LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+  A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+  OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+  EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+  PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Opus is subject to the royalty-free patent licenses specified at
+https://datatracker.ietf.org/ipr/1524/ (Xiph.Org Foundation),
+https://datatracker.ietf.org/ipr/1914/ (Microsoft Corporation) and
+https://datatracker.ietf.org/ipr/1526/ (Broadcom Corporation).
+
+7. Realtek rtw88 (RTL8821C PHY/MAC/BB/RF calibration tables)
+------------------------------------------------------------
+Static register initialization tables in
+cpl/src/wireless/rtl8821c_tables.{h,c} are derived from the Linux
+kernel rtw88 driver (rtw8821c_table.c).
+Dual-licensed under GPL-2.0 OR BSD-3-Clause (used here under BSD-3-Clause):
+
+  Copyright (c) 2018-2019 Realtek Corporation
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  1. Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+  3. Neither the name of the copyright holder nor the names of its contributors
+     may be used to endorse or promote products derived from this software
+     without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+8. Realtek RTL8821C firmware (com/wireless/realtek, the stick's CPL/fw/)
+------------------------------------------------------------------------
+rtw8821c_fw.bin (Wi-Fi, v24.11.00), rtl8821c_fw.bin and rtl8821c_config.bin
+(Bluetooth) are Realtek's binary firmware from linux-firmware
+(https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git,
+rtw88/ and rtl_bt/), redistributed unmodified. They are not covered by the GNU
+GPL v3.0 of this repository but by Realtek's licence, also in
+com/wireless/realtek/LICENCE.rtlwifi-firmware.txt (in the release zip:
+LICENCE.rtlwifi-firmware.txt at its root):
+
+  Copyright (c) 2010, Realtek Semiconductor Corporation
+  All rights reserved.
+
+  Redistribution.  Redistribution and use in binary form, without
+  modification, are permitted provided that the following conditions are
+  met:
+
+  * Redistributions must reproduce the above copyright notice and the
+    following disclaimer in the documentation and/or other materials
+    provided with the distribution.
+  * Neither the name of Realtek Semiconductor Corporation nor the names of its
+    suppliers may be used to endorse or promote products derived from this
+    software without specific prior written permission.
+  * No reverse engineering, decompilation, or disassembly of this software
+    is permitted.
+
+  Limited patent license. Realtek Semiconductor Corporation grants a world-wide,
+  royalty-free, non-exclusive license under patents it now or hereafter
+  owns or controls to make, have made, use, import, offer to sell and
+  sell ("Utilize") this software, but solely to the extent that any
+  such patent is necessary to Utilize the software alone, or in
+  combination with an operating system licensed under an approved Open
+  Source license as listed by the Open Source Initiative at
+  http://opensource.org/licenses.  The patent license shall not apply to
+  any other combinations which include this software.  No hardware per
+  se is licensed hereunder.
+
+  DISCLAIMER.  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+  CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING,
+  BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+  FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+  COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+  BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+  OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+  ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+  TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+  USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+  DAMAGE.
+
+9. playfair (FairPlay v3, AirPlay screen mirroring)
+---------------------------------------------------
+Statically linked into CPL/libcicplay.so (cpl/third_party/playfair).
+https://github.com/EstebanKubata/playfair, as carried by UxPlay
+(https://github.com/FDH2/UxPlay, lib/playfair, commit 566f346).
+Licensed under the GNU General Public License v3.0
+(cpl/third_party/playfair/LICENSE.md). One local change: the byte buffers it
+reads through uint32_t pointers are 4-byte aligned (pf_align.h), as the SH4
+faults on a misaligned 32-bit access.
+
+The four fp-setup reply messages in cpl/src/airplay/ap_fairplay.c are taken
+from UxPlay's lib/fairplay_playfair.c:
+  Copyright (C) 2018  Juho Vähä-Herttua
+  Copyright (C) 2026  Omar Roth
+licensed under the GNU Lesser General Public License v2.1 or later, used here
+under the GNU General Public License v3.0 (LGPL-2.1 section 3).
+
+Not included and not covered
+----------------------------
+BMW CIC firmware (HmiMain, stock DSP image, system libraries) and any Apple
+MFi certificate or private key (MFI/certificate.p7b, MFI/identity.pk8) are not
+included in this distribution and are not covered by these licenses.
